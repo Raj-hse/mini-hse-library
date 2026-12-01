@@ -130,6 +130,11 @@ mark{background:#FFE58A;color:inherit;padding:0 1px;border-radius:3px}
 .aptile{position:relative;width:58px;height:58px;border-radius:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(20,40,80,.18),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .12s}
 .appic:active .aptile{transform:scale(.9)}.aplbl{font-size:11.5px;color:#26313f;font-weight:600;text-align:center;line-height:1.15;max-width:72px}
 .apbadge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b30;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.homefab{display:none}
+body.appnav #tabsBottom,body.appnav #tabsTop{display:none!important}
+body.appnav .homefab{display:flex;position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:900;width:58px;height:58px;border:none;border-radius:18px;align-items:center;justify-content:center;background:linear-gradient(145deg,#3b6fd8,#0d3a6b);box-shadow:0 6px 16px rgba(13,40,80,.35);cursor:pointer;transition:transform .12s}
+body.appnav .homefab:active{transform:scale(.9)}body.appnav.athome .homefab{display:none}
+body.appnav main{padding-bottom:96px}
 .cattable{display:flex;flex-direction:column;gap:6px}.catrow{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.catmain{flex:1;min-width:0;cursor:pointer}.catbtn{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .projrow{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .projrow.on{border:2px solid var(--navy);background:#EAF2F9}
@@ -262,6 +267,7 @@ select,input[type=text],input[type=date],input[type=number],input[type=time],inp
 <div class="testbar" id="testBar">TEST VERSION: for trial only. Take a backup before entering important data.</div>
 <main id="main"></main>
 <nav class="bottomnav" id="tabsBottom"></nav>
+<button id="homeFab" class="homefab" data-act="nav" data-v="dash" aria-label="Home"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/></svg></button>
 <div id="modal" class="modal hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="modal2" class="modal top2 hidden"><div class="sheet small" id="modal2Body"></div></div>
 <div id="toast" class="toast hidden"></div>
@@ -331,7 +337,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const APP_VERSION='2.2', APP_STAGE='TEST';
 const AUTO_DEMO=false;
 const CHANGELOG=[
- ['2.2','01-Dec-2026',['📱 Phone-style app icons on the Dashboard: Library, Upload, Scan, Search, Tracker, Calendar, Games, Excel, JHA Register, Team, Backup and Settings, one tap each. Red badges show what needs attention (expiring documents, overdue programs, backup due).']],
+ ['2.2','01-Dec-2026',['📱 Phone-style app icons on the Dashboard: Library, Upload, Scan, Search, Tracker, Calendar, Games, Excel, JHA Register, Team, Backup and Settings, one tap each. Red badges show what needs attention (expiring documents, overdue programs, backup due).','🏠 The bottom bar is replaced by a Home button: on any page, tap 🏠 (bottom right) to go back to the app icons.']],
  ['2.1.1','01-Dec-2026',['📁 Opening the app is back to how it was: it opens your current project directly (project selection only when no project is chosen). Folded Settings and reliable updates stay.']],
  ['2.1','01-Dec-2026',['📁 The app now opens with project selection, then goes straight to the Library.','⚙ Settings is tidier: every section is folded. Tap a heading to open it, tap again to close.']],
  ['2.0.1','01-Dec-2026',['🔧 Updates always arrive now: fixed a problem where a quick update could keep showing the old version. Settings › Check for update now fetches the real latest version and installs it. Your data always stays as it is.']],
@@ -544,12 +550,13 @@ function setProgress(p,msg){const b=$('#pgBar');if(b)b.style.width=Math.min(100,
 const TABS=[['dash','Dashboard','▦'],['lib','Library','📚'],['trk','Tracker','☑'],['cal','Calendar','📅'],['game','Games','🎮'],['set','Settings','⚙']];
 function buildNav(){$('#tabsTop').innerHTML=TABS.map(t=>`<button data-act="nav" data-v="${t[0]}">${t[1]}</button>`).join('');
   $('#tabsBottom').innerHTML=TABS.map(t=>`<button data-act="nav" data-v="${t[0]}"><span class="i">${t[2]}</span>${t[1]}</button>`).join('');}
-function render(){if(!S.unlocked)return;if(ROLE!=='owner')return teamRender();document.body.classList.remove('gate','team');if(!curProject()&&!(CAT&&((S.view==='lib'&&S.lib.folder==='__cat')||S.view==='game'))){drawProjBar();document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));main.innerHTML=`<div class="card empty"><div style="font-size:30px">📁</div><b>Select or create a project to start</b><div class="small" style="margin-top:6px">Received a team catalogue from your HSE Coordinator? Open it here, no project needed.</div><div class="btnrow" style="justify-content:center"><button class="btn primary" data-act="projSwitch">Choose project</button>${CAT?'<button class="btn" data-act="openFolder" data-f="__cat">👥 View team catalogue</button><button class="btn" data-act="nav" data-v="game">🎮 Games</button>':'<button class="btn" data-act="catImport">📥 Open team catalogue</button>'}</div></div>`;return;}document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+function render(){if(!S.unlocked)return;if(ROLE!=='owner'){document.body.classList.remove('appnav','athome');return teamRender();}document.body.classList.remove('gate','team');document.body.classList.add('appnav');document.body.classList.toggle('athome',S.view==='dash');if(!curProject()&&!(CAT&&((S.view==='lib'&&S.lib.folder==='__cat')||S.view==='game'))){drawProjBar();document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));main.innerHTML=`<div class="card empty"><div style="font-size:30px">📁</div><b>Select or create a project to start</b><div class="small" style="margin-top:6px">Received a team catalogue from your HSE Coordinator? Open it here, no project needed.</div><div class="btnrow" style="justify-content:center"><button class="btn primary" data-act="projSwitch">Choose project</button>${CAT?'<button class="btn" data-act="openFolder" data-f="__cat">👥 View team catalogue</button><button class="btn" data-act="nav" data-v="game">🎮 Games</button>':'<button class="btn" data-act="catImport">📥 Open team catalogue</button>'}</div></div>`;return;}document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   if(S.view!=='game')stopGameTimers();
   ({dash:renderDash,lib:renderLib,trk:renderTrk,cal:renderCal,game:renderGames,set:renderSet})[S.view]();
   $('#lockBtn').classList.toggle('hidden',!S.dev.pinHash);drawProjBar();}
 function drawProjBar(){const p=curProject();$('#projBar').innerHTML=`<span>📁</span><span class="pn">${p?esc(projLabel(p))+(p.location?` <span style="font-weight:400;opacity:.8">· ${esc(p.location)}</span>`:''):'No project selected'}</span><button data-act="projSwitch">${liveProjects().length>1?'Change project':'Projects'}</button>`;}
-let GO_T=0;function go(v){S.view=v;document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);if(GO_T)return;GO_T=requestAnimationFrame(()=>setTimeout(()=>{GO_T=0;render();},0));}
+window.addEventListener('popstate',()=>{if(ROLE==='owner'&&S.view!=='dash'&&S.unlocked){if(document.querySelector('.modal.show'))try{closeModal();closeModal2();}catch(e){}S.view='dash';render();}});
+let GO_T=0;function go(v){if(ROLE==='owner'&&v!=='dash'&&S.view==='dash')try{history.pushState({v},'');}catch(e){}S.view=v;document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);if(GO_T)return;GO_T=requestAnimationFrame(()=>setTimeout(()=>{GO_T=0;render();},0));}
 
 /* ---------- cards ---------- */
 function docCard(d,mode){const e=effStatus(d);const n=d.expiryDate?daysUntil(d.expiryDate):null;let exp='';
