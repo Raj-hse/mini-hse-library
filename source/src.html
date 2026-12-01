@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B3A5B">
+<title>Mini HSE Library</title>
+<style>
+:root{--navy:#0B3A5B;--teal:#0E7C86;--bg:#F3F6F9;--card:#fff;--ink:#1B2733;--muted:#5F6E7C;--line:#DDE4EA;
+--ok:#1E7B3A;--okbg:#E5F4EA;--warn:#8A5200;--warnbg:#FFF1DC;--bad:#B3261E;--badbg:#FDE7E5;--rev:#1F5FA8;--revbg:#E3EEFB;--old:#55626F;--oldbg:#ECEFF2;--info:#0E6E77;--infobg:#E0F3F4}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:72px;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px}
+.logo{background:#fff;color:var(--navy);font-weight:800;border-radius:8px;padding:6px 6px;font-size:12px;letter-spacing:.5px}
+.t1{font-weight:700;font-size:16px}.t2{font-size:11px;opacity:.8}
+.testbadge{background:#F2A900;color:#1b1b1b;font-weight:800;font-size:11px;padding:3px 7px;border-radius:5px}
+.tabs{display:none;margin-left:auto;gap:4px}
+.tabs button{background:transparent;border:0;color:#cfe0ee;padding:8px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+.tabs button.on{background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+.iconbtn{background:transparent;border:0;color:#fff;font-size:18px;cursor:pointer;margin-left:auto;padding:4px 6px}
+.projbar{background:#0E4A72;color:#fff;display:flex;align-items:center;gap:10px;padding:7px 14px;font-size:14px}
+.projbar .pn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.projbar button{background:var(--card);color:var(--navy);border:0;border-radius:8px;padding:5px 11px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+@media(max-width:560px){.folders{grid-template-columns:1fr 1fr}}
+.folder{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:118px}
+.folder:hover{border-color:#9fb4c6;background:#FAFCFD}
+.folder .fi{font-size:30px;line-height:1.1}.folder .fn{font-weight:700;font-size:14.5px;margin-top:4px;word-break:break-word}.folder .fc{font-size:12.5px;color:var(--muted)}
+.folder .fb{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.folder.all{background:#F4F8FB}.folder.new{border-style:dashed;align-items:center;justify-content:center;color:var(--navy)}
+.crumb{display:flex;align-items:center;gap:8px;margin:2px 0 12px;flex-wrap:wrap;font-size:15px}
+.dropzone{border:2px dashed #9fb4c6;border-radius:12px;padding:14px;text-align:center;background:#F7FAFC;cursor:pointer;margin-bottom:10px}
+.dropzone.over{background:#E3EEFB;border-color:var(--rev)}
+.filters.two{grid-template-columns:1fr 1fr}.filters.two select:last-child{grid-column:auto}
+.card.older{background:#EEF0F3;border-color:#D3D8DE;border-left:4px solid #9AA4AE;margin-left:22px;color:#5F6E7C}
+.card.older .title{color:#5F6E7C;font-weight:500}
+.oldlbl{font-size:11px;font-weight:700;color:#7A8591;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.card.latestc{border-left:4px solid var(--ok)}
+.chip.latest{background:var(--navy);color:#fff}
+.subs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sub{display:inline-flex;align-items:center;gap:6px;border:1px solid #c5d1db;background:var(--card);border-radius:10px;padding:7px 10px;font-size:13.5px;cursor:pointer}
+.sub.on{background:var(--navy);color:#fff;border-color:var(--navy)}.sub.on .muted{color:#cfe0ee}
+.crumbl{color:var(--navy);font-weight:600;text-decoration:none}
+.dropzone.smart{background:#EEF6F7;border-color:var(--teal)}
+.revsum{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+.revrow{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.revgrid{display:grid;grid-template-columns:1.2fr 1fr 1.2fr .5fr;gap:6px;margin-top:6px}
+.revgrid label{display:flex;flex-direction:column;font-size:11.5px;color:var(--muted);font-weight:600;gap:2px}
+.revgrid .wide{grid-column:1/-1}.revgrid input,.revgrid select{padding:6px 8px;font-size:13.5px}
+@media(max-width:560px){.revgrid{grid-template-columns:1fr 1fr}}
+.updbar{background:#E3EEFB;color:#123;padding:8px 14px;font-size:14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.gstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.gstats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.gstats b{display:block;font-size:20px;color:var(--navy)}.gstats span{font-size:11.5px;color:var(--muted)}
+.gcard{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.gcard.daily{background:linear-gradient(90deg,#FFF6E0,#fff)}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(max-width:560px){.levels{grid-template-columns:repeat(5,1fr);gap:5px}}
+.lvl{border:1px solid #c5d1db;background:var(--card);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.lvl .ln{font-size:18px;font-weight:800;color:var(--navy)}.lvl .lt{font-size:10.5px;color:var(--muted)}.lvl .ls{font-size:11px;color:#E0A400;letter-spacing:1px}
+.lvl.cur{border:2px solid var(--teal);background:#EEF8F8}.lvl.locked{opacity:.45;cursor:default}
+.ggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}@media(max-width:820px){.ggrid{grid-template-columns:1fr 1fr}}
+.gtile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;cursor:pointer}.gtile:hover{border-color:#9fb4c6}.gtile .gi{font-size:28px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.badge{background:var(--card);border:1px dashed #c5d1db;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px;opacity:.5}.badge.got{opacity:1;border-style:solid;border-color:#E0A400;background:#FFFBEF}.badge span:first-child{font-size:24px}
+.qbar,.tbar{height:6px;background:#e3e9ee;border-radius:4px;overflow:hidden;margin:6px 0}.qbar div{height:100%;background:var(--teal)}.tbar div{height:100%;background:#E0A400;transition:width 1s linear}
+.qcard{padding:16px}.qtext{font-size:17px;font-weight:600;margin:8px 0 12px;line-height:1.4}.qtext.big2{font-size:19px;margin:18px 0}
+.opts{display:flex;flex-direction:column;gap:8px}.opt{text-align:left;border:1.5px solid #c5d1db;background:var(--card);border-radius:12px;padding:12px 14px;font-size:15px;cursor:pointer}.opt:hover:not([disabled]){border-color:var(--navy)}
+.opt.right{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:700}.opt.wrong{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.expl{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px}.expl.ok{background:var(--okbg)}.expl.no{background:#FFF4F2}
+.turn{background:#EEF6F7;margin-bottom:8px;font-size:16px}.center{text-align:center}
+.result{text-align:center;margin-bottom:12px}.result .big{font-size:44px}.result .score{font-size:24px;font-weight:800;color:var(--navy)}.result .stars{font-size:26px;color:#E0A400;letter-spacing:4px}
+.tfb{display:flex;gap:12px;justify-content:center;margin:10px 0}.tfbtn{font-size:18px;font-weight:800;padding:16px 26px;border-radius:14px}.tfbtn.yes{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.tfbtn.no{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.wsgrid{display:grid;gap:3px;max-width:480px;margin:0 auto 10px}.wsc{aspect-ratio:1;border:1px solid #d5dde4;background:var(--card);border-radius:6px;font-weight:700;font-size:15px;padding:0;cursor:pointer}.wsc.s{background:#FFE9A8;border-color:#E0A400}.wsc.f{background:var(--okbg);color:var(--ok);border-color:#9fd3ad}
+@media(max-width:560px){.wsc{font-size:13px;border-radius:4px}}
+.wswords{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.wswords span{background:var(--card);border:1px solid #c5d1db;border-radius:8px;padding:4px 8px;font-size:12.5px;font-weight:700}.wswords span.done{text-decoration:line-through;color:var(--ok);background:var(--okbg)}
+.ubuilt,.gwword{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:12px 0}.uslot,.gwword span{width:30px;height:38px;border-bottom:3px solid var(--navy);font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.utiles{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.utile{width:42px;height:46px;border-radius:10px;border:1px solid #c5d1db;background:var(--card);font-size:20px;font-weight:800;cursor:pointer}.utile[disabled]{opacity:.25}
+.meter{height:10px;background:#e3e9ee;border-radius:6px;overflow:hidden;max-width:260px;margin:4px auto 10px}.meter div{height:100%}
+.kbd{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;max-width:420px;margin:8px auto}.kbd button{height:40px;border-radius:8px;border:1px solid #c5d1db;background:var(--card);font-weight:700;cursor:pointer}.kbd button.hit{background:var(--okbg);color:var(--ok)}.kbd button.miss{background:#eee;color:#aaa}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mgrid>div{display:flex;flex-direction:column;gap:8px}.mitem{border:1.5px solid #c5d1db;background:var(--card);border-radius:10px;padding:10px;font-size:13.5px;text-align:left;cursor:pointer;min-height:48px}
+.mitem.sel{border-color:var(--navy);background:#EAF2F9}.mitem.ok{background:var(--okbg);border-color:#9fd3ad;color:var(--ok)}.mitem.bad{background:var(--badbg);border-color:var(--bad)}
+.memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:560px){.memgrid{grid-template-columns:repeat(3,1fr)}}.memc{min-height:84px;border-radius:12px;border:1.5px solid #c5d1db;background:var(--navy);color:#fff;font-size:24px;cursor:pointer;padding:6px}.memc.up{background:var(--card);color:var(--ink);font-size:13px;font-weight:600}.memc.ok{background:var(--okbg);border-color:#9fd3ad;color:var(--ok)}
+.fcard{width:100%;min-height:220px;border-radius:16px;border:1.5px solid #c5d1db;background:var(--card);font-size:17px;font-weight:600;padding:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;margin:6px 0}.fcard.back{background:#EEF8F8;border-color:var(--teal)}.fcard .fa{font-size:22px;color:var(--navy);margin-bottom:8px}
+.scanpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:12px 0}.scanp{border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center;background:var(--card)}.scanp img{width:100%;height:120px;object-fit:contain;background:#f3f5f7;border-radius:6px}
+.scanadd{border:2px dashed #9fb4c6;border-radius:10px;background:#F7FAFC;min-height:170px;font-size:24px;cursor:pointer;color:var(--navy)}.scanadd b{font-size:13px}
+mark{background:#FFE58A;color:inherit;padding:0 1px;border-radius:3px}
+.ftbest{background:#FFFBEB;border:1px solid #F2D27A;border-radius:12px;padding:12px 14px;margin-bottom:10px}.ftq{font-size:15px;line-height:1.45;margin-top:4px}
+.ftp{font-size:13.5px;line-height:1.45;padding:6px 0;border-top:1px solid #eef2f5;margin-top:6px}
+.dupbox{background:#FFF4E0;border:1px solid #F0C878;border-radius:10px;padding:10px;margin:8px 0;font-size:13.5px}.revrow.isdup{background:#FFFAF0;border-color:#F0C878}.dupline{margin-bottom:6px;color:#7A4B00}
+.catfolders{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}
+.folder.cat{background:#EEF6F7;border-color:var(--teal)}.catbanner{background:#EEF6F7;margin-bottom:10px}
+.gate .tabs,.gate #tabsTop,.gate #tabsBottom,.gate #lockBtn{display:none!important}
+.team #tabsTop [data-v=dash],.team #tabsTop [data-v=trk],.team #tabsTop [data-v=cal],.team #tabsBottom [data-v=dash],.team #tabsBottom [data-v=trk],.team #tabsBottom [data-v=cal]{display:none!important}
+.gbtn{width:100%;justify-content:center;display:flex;align-items:center;gap:8px}.gmark{background:#fff;color:#4285f4;font-weight:800;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center}
+.gatebox{max-width:440px;margin:18px auto;text-align:center}.gatebox input{width:100%}.devid{font-family:ui-monospace,monospace;letter-spacing:1px;background:#eef2f7;padding:1px 6px;border-radius:6px}
+.aplist{display:flex;flex-direction:column;gap:6px;margin-top:6px}.aprow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f6f8fb;border-radius:10px;padding:8px 10px}
+.lmap{max-height:470px;overflow-y:auto;border-radius:14px;border:1px solid #e3e8ef;background:#fbfcfe;scroll-behavior:smooth}
+.mroad{fill:none;stroke:#cfd6e0;stroke-width:22;stroke-linecap:round}.mdash{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:8 9}
+.mnode{cursor:pointer}.mnode .mc{fill:#2e7d32;stroke:#fff;stroke-width:4;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}.mnode.cur .mc{fill:#1565c0}.mnode.lock{cursor:default}.mnode.lock .mc{fill:#b8c0cc}
+.mn{fill:#fff;font-weight:800;font-size:17px;text-anchor:middle}.mnode.lock .mn{font-size:14px}.mst{text-anchor:middle;font-size:13px;fill:#d0d5dc}.mst .on{fill:#f5b301}
+.mpulse{pointer-events:none;fill:#1565c0;opacity:.25;animation:mp 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes mp{0%{transform:scale(.8);opacity:.45}100%{transform:scale(1.35);opacity:0}}
+.mlbl{font-size:11px;fill:#5b6675;font-weight:600}.mz{font-size:10px;fill:#8a94a3;font-weight:700;letter-spacing:.5px;text-transform:uppercase}.mdeco{font-size:18px;opacity:.55}
+.mai{fill:#fff;font-size:10px;font-weight:800;text-anchor:middle}.mmore{font-size:11px;fill:#5b6675;font-weight:700}
+.brow{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #eef1f5}.brow.me{background:#eef5ff;border-radius:8px}.brk{width:26px;text-align:center;font-weight:700}
+.bav{width:30px;height:30px;border-radius:50%;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}.bnm{flex:1;display:flex;flex-direction:column;line-height:1.2}.blv{font-weight:700;white-space:nowrap}.bst{white-space:nowrap;color:#8a6d00}
+.jhead{display:flex;gap:6px;margin:4px 0 8px}.jhead>div{flex:1;background:#f6f8fb;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.jmap{max-height:72vh;overflow-y:auto;border-radius:16px;border:1px solid #e3e8ef;scroll-behavior:smooth}
+.jn{cursor:pointer}.jn .jc{filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}.jn.lock{cursor:default}.jnum{font-weight:800;text-anchor:middle}.jti{font-size:11px;text-anchor:middle}.jbl{font-size:10px;font-weight:800;text-anchor:middle;fill:#6b5300}
+.jban .jbt{fill:#fff;font-weight:800;font-size:15px;text-anchor:middle}.jban .jbn{fill:#fff;font-size:11px;text-anchor:middle;opacity:.95}.jban.dim{opacity:.45}.jdeco{font-size:20px;opacity:.5;text-anchor:middle}
+.jpop{text-align:center;position:relative;padding:6px 4px}.jpop .x{position:absolute;right:0;top:0}.jpw{display:inline-block;background:var(--wb);color:var(--wc);font-weight:700;border-radius:20px;padding:3px 12px;font-size:13px}
+.jpl{font-size:30px;font-weight:900;color:var(--wc);margin-top:6px}.jpt{font-size:17px;font-weight:700}.jps{font-size:30px;color:#d0d5dc;letter-spacing:4px}.jps .on{color:#f5b301}.jplay{width:100%;justify-content:center;margin-top:12px;font-size:17px;padding:12px}
+.jres .jstars{font-size:52px;color:#d0d5dc;letter-spacing:6px}.jres .jstars span{display:inline-block}.jres .jstars .on{color:#f5b301;animation:jpop .5s ease-out both}@keyframes jpop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+.jnew{margin-top:8px;background:var(--card)7d6;border-radius:10px;padding:6px 10px;font-weight:600}
+.updov{position:fixed;inset:0;background:rgba(10,25,45,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;animation:updf .25s ease-out}
+.updcard{background:var(--card);border-radius:22px;padding:24px 20px 16px;max-width:340px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3);animation:updp .35s cubic-bezier(.2,1.4,.4,1)}
+.updcard h2{margin:6px 0 6px}.updic{font-size:44px}.updgo{width:100%;justify-content:center;font-size:18px;padding:14px;margin-top:16px}.updlater{margin-top:8px;background:none;border:none;color:#6b7686}
+@keyframes updf{from{opacity:0}to{opacity:1}}@keyframes updp{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.vwbody{max-height:70vh;overflow:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#eef1f5;border-radius:10px;padding:6px}.vwpage{width:100%;display:block;margin:0 auto 8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);pointer-events:none}.vwtext{background:var(--card);padding:10px;border-radius:8px;font-size:13px;line-height:1.5}
+.dqlist{max-height:260px;overflow:auto;margin-top:8px;border-top:1px solid #eef1f5}.dqrow{display:flex;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid #eef1f5;font-size:13px}.dqrow b{color:#1565c0}
+.celeb{position:fixed;inset:0;z-index:9998;overflow:hidden;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.25),rgba(8,20,40,.55));animation:updf .25s ease-out}.celeb.out{opacity:0;transition:opacity .35s}
+.bal{position:absolute;bottom:-130px;width:48px;height:60px;border-radius:50% 50% 47% 47%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75) 0 8%,var(--c) 34%);box-shadow:inset -6px -8px 0 rgba(0,0,0,.12);animation:balup var(--dur) ease-in var(--dl) forwards;cursor:pointer}
+.bal::before{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-bottom-color:var(--c);transform:rotate(180deg)}.bal::after{content:'';position:absolute;left:50%;top:100%;width:1.5px;height:56px;background:rgba(80,80,80,.45)}
+.bal.popped{animation:balpop .25s forwards}@keyframes balup{0%{transform:translate(0,0)}50%{transform:translate(var(--sw),-60vh)}100%{transform:translate(calc(var(--sw)*-1),-125vh)}}@keyframes balpop{to{transform:scale(1.6);opacity:0}}
+.celsp{position:absolute;inset:0;pointer-events:none}.spl{position:absolute;left:50%;top:44%;font-weight:900;color:var(--c);text-shadow:0 2px 0 rgba(0,0,0,.15);animation:splat 1.7s cubic-bezier(.12,.8,.3,1) var(--dl) both}
+@keyframes splat{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}12%{opacity:1}75%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r)) scale(1.1);opacity:0}}
+.celcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,86vw);background:var(--card);border-radius:24px;padding:20px 18px 16px;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.35);animation:updp .45s cubic-bezier(.2,1.5,.4,1)}
+.celstars{font-size:46px;color:#d6dbe2;letter-spacing:6px}.celstars span{display:inline-block}.celstars .on{color:#f5b301;animation:jpop .5s ease-out both}.cellv{font-size:13px;font-weight:700;color:#6b7686;text-transform:uppercase;letter-spacing:1px}.celcard h2{margin:4px 0 8px}
+.celq{font-style:italic;color:#1b5e20;background:#eef8ef;border-radius:12px;padding:10px 12px;font-weight:600}.celgo{width:100%;justify-content:center;margin-top:14px;font-size:17px;padding:12px}
+.setsec.collapsed>*:not(h3){display:none!important}.setsec.collapsed{padding-bottom:12px}.seth{cursor:pointer;display:flex;align-items:center;gap:6px;margin-bottom:6px;user-select:none}.seth::after{content:'▾';margin-left:auto;color:#8a94a3;font-size:18px}.setsec.collapsed .seth{margin-bottom:0}.setsec.collapsed .seth::after{content:'▸'}
+.appgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;margin:4px 0 16px;padding:14px 8px;background:linear-gradient(180deg,#f4f7fc,#eef2f9);border-radius:22px}
+@media(min-width:700px){.appgrid{grid-template-columns:repeat(6,1fr)}}
+.appic{background:none;border:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.aptile{position:relative;width:58px;height:58px;border-radius:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(20,40,80,.18),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .12s}
+.appic:active .aptile{transform:scale(.9)}.aplbl{font-size:11.5px;color:#26313f;font-weight:600;text-align:center;line-height:1.15;max-width:72px}
+.apbadge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b30;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.homefab{display:none}
+body.appnav #tabsBottom,body.appnav #tabsTop{display:none!important}
+body.appnav .homefab{display:flex;position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:900;width:58px;height:58px;border:none;border-radius:18px;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--teal),var(--navy));box-shadow:0 6px 16px rgba(13,40,80,.35);cursor:pointer;transition:transform .12s}
+body.appnav .homefab:active{transform:scale(.9)}body.appnav.athome .homefab{display:none}
+body.appnav main{padding-bottom:96px}
+.lawhead{display:flex;gap:12px;align-items:center;color:#fff;border-radius:16px;padding:14px;margin:8px 0}.lawhead h2{margin:0;font-size:18px;color:#fff}.lawic{font-size:34px}.lawtag{font-size:12px;opacity:.9;font-weight:600}
+.lawsec summary{cursor:pointer;padding:2px 0}.lawsec ul{margin:8px 0 2px;padding-left:20px}.lawsec li{margin:5px 0;line-height:1.45}.lawhit{cursor:pointer}mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}html.dark mark{background:#7a6212}
+.cattable{display:flex;flex-direction:column;gap:6px}.catrow{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.catmain{flex:1;min-width:0;cursor:pointer}.catbtn{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.projrow{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.projrow.on{border:2px solid var(--navy);background:#EAF2F9}
+.projrow .nm{font-weight:600}
+.testbar{background:#FFF4CC;color:#5c4400;font-size:12px;text-align:center;padding:5px 8px}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.bottomnav button{flex:1;background:none;border:0;padding:7px 0 6px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.bottomnav button .i{font-size:19px;line-height:1.2}
+.bottomnav button.on{color:var(--navy);font-weight:700}
+@media(min-width:820px){.tabs{display:flex}.bottomnav{display:none}body{padding-bottom:0}.iconbtn{margin-left:6px}}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:18px;margin:0}h3{font-size:15px;margin:16px 0 8px;color:var(--navy)}
+.muted{color:var(--muted)}.small{font-size:12.5px}.warn{color:var(--warn);font-weight:600}.bad{color:var(--bad);font-weight:600}.okc{color:var(--ok);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.list{display:flex;flex-direction:column;gap:8px}
+.card.doc,.card.prog{cursor:pointer}
+.card.doc:hover,.card.prog:hover{border-color:#b9c7d3}
+.row1{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.title{font-weight:600;line-height:1.3;word-break:break-word}
+.meta{font-size:13px;color:var(--muted);margin-top:3px}
+.meta2{font-size:13px;margin-top:5px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:flex-start}
+.meta2 .btn{margin-left:auto}
+.file{color:var(--teal);word-break:break-all}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.rev{background:var(--revbg);color:var(--rev)}.chip.bad{background:var(--badbg);color:var(--bad)}
+.chip.old{background:var(--oldbg);color:var(--old)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.info{background:var(--infobg);color:var(--info)}
+.btn{background:var(--card);border:1px solid #c5d1db;border-radius:9px;padding:9px 14px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn:hover{background:#f4f7fa}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}.btn.primary:hover{background:#0d4670}
+.btn.danger{color:var(--bad);border-color:#e7b7b3}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.search{flex:1;min-width:0;padding:11px 12px;border:1px solid #c5d1db;border-radius:10px;background:var(--card);font-size:15px}
+.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+select,input[type=text],input[type=date],input[type=number],input[type=time],input[type=password],input:not([type]),textarea{padding:9px 10px;border:1px solid #c5d1db;border-radius:9px;background:var(--card);width:100%;font-size:14px}
+@media(max-width:560px){.filters{grid-template-columns:1fr 1fr}.filters select:last-child{grid-column:span 2}.toolbar .btn{padding:10px 11px}}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(3,1fr)}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:left}
+.tile .n{font-size:26px;font-weight:800;line-height:1.1}.tile .l{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;gap:4px;align-items:center}
+.tile.ok .n{color:var(--ok)}.tile.rev .n{color:var(--rev)}.tile.warn .n{color:var(--warn)}.tile.bad .n{color:var(--bad)}.tile.old .n{color:var(--old)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.panel h3{margin-top:0}
+.line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #eef2f5;font-size:14px;cursor:pointer}
+.line:first-of-type{border-top:0}
+.line .l1{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{display:grid;grid-template-columns:130px 1fr 34px;gap:8px;align-items:center;font-size:13px}
+.bar .track{height:14px;position:relative}
+.bar .fill{height:14px;background:var(--teal);border-radius:0 4px 4px 0;min-width:3px}
+.bar .v{text-align:right;font-weight:600}
+.bar .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.seg button{border:1px solid #c5d1db;background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.modal{position:fixed;inset:0;background:rgba(10,25,40,.5);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 10px}
+.modal.top2{z-index:60}
+.sheet{background:var(--card);border-radius:14px;width:100%;max-width:680px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.sheet.small{max-width:460px}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--muted);padding:0 4px}
+.hidden{display:none!important}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+.form .full{grid-column:1/-1}
+.form label.inline{flex-direction:row;align-items:center;gap:6px;font-weight:400}
+@media(max-width:560px){.form{grid-template-columns:1fr}}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;font-size:14px}
+.kv div:nth-child(odd){color:var(--muted)}
+@media(max-width:560px){.kv{grid-template-columns:120px 1fr}}
+.notes{background:#F7F9FB;border-radius:9px;padding:10px;margin-top:10px;white-space:pre-wrap;font-size:14px}
+.filebox{border:1px dashed #c5d1db;border-radius:10px;padding:10px;margin-top:12px;font-size:14px;word-break:break-all}
+.preview{max-width:100%;border-radius:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:#1B2733;color:#fff;padding:10px 16px;border-radius:10px;z-index:80;font-size:14px;max-width:90vw;text-align:center}
+@media(min-width:820px){.toast{bottom:24px}}
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.cal-head .mname{font-weight:700;font-size:17px;min-width:150px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{font-size:12px;color:var(--muted);text-align:center;font-weight:600;padding:4px 0}
+.cal .day{background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:58px;padding:4px 5px;cursor:pointer;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.cal .day.blank{background:transparent;border:0;cursor:default}
+.cal .day.today{border:2px solid var(--navy)}
+.cal .day.sel{background:#EAF2F9}
+.cal .day.fri .dn{color:var(--muted)}
+.dots{display:flex;flex-wrap:wrap;gap:3px}
+.dot{font-size:10.5px;font-weight:700;border-radius:5px;padding:0 4px;line-height:15px}
+.dot.p{background:var(--infobg);color:var(--info)}.dot.d{background:var(--warnbg);color:var(--warn)}.dot.o{background:var(--badbg);color:var(--bad)}.dot.k{background:var(--okbg);color:var(--ok)}
+@media(max-width:560px){.cal .day{min-height:48px;font-size:12px}}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0}
+.typerow{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eef2f5}
+.addrow{display:flex;gap:8px;margin-top:8px}
+.setsec{margin-bottom:14px}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.lock{position:fixed;inset:0;background:var(--navy);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:16px}
+.pindots{display:flex;gap:14px;margin:8px 0}
+.pindots span{width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+.pindots span.f{background:var(--card)}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:12px}
+.keypad button{height:62px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:24px;cursor:pointer}
+.keypad button:active{background:rgba(255,255,255,.3)}
+.keypad .ghost{background:transparent;font-size:14px}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.progress{height:10px;background:#e8eef3;border-radius:6px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:var(--teal);width:0}
+.alertsec{margin-bottom:10px}
+.alertsec .hd{font-weight:700;font-size:14px;margin-bottom:4px;display:flex;gap:6px;align-items:center}
+.alert-line{font-size:13.5px;padding:5px 0;border-top:1px solid #eef2f5;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+
+html.dark{--bg:#0e151c;--card:#16212b;--ink:#e3eaf1;--muted:#93a3b2;--line:#273543;--okbg:#14301f;--warnbg:#3a2a10;--badbg:#3a1714;--revbg:#132a45;--oldbg:#1e2731;--infobg:#0f2e31;--ok:#5fd28a;--warn:#f0b35a;--bad:#ff8a80;--rev:#7fb2f0;--old:#a6b3bf;--info:#5fc9d2}
+html.dark input,html.dark select,html.dark textarea{background:#0f1820;border-color:#2c3b49;color:var(--ink)}
+html.dark .appgrid{background:linear-gradient(180deg,#17222d,#121b24)}html.dark .aplbl{color:#dbe4ec}html.dark .apsub{color:#93a3b2}
+html.dark .aprow,html.dark .jhead>div,html.dark .devid,html.dark .vwbody{background:#1c2834}html.dark .brow{border-color:#273543}html.dark .brow.me{background:#14304d}
+html.dark .chip{filter:brightness(1.05)}html.dark .muted{color:var(--muted)}html.dark .modal{background:rgba(0,0,0,.6)}html.dark .jmap{filter:brightness(.88)}
+html.dark .celq{background:#14301f;color:#9be3b2}html.dark .updcard,html.dark .celcard{color:var(--ink)}
+body.hasbg{background-color:var(--bg);background-image:linear-gradient(rgba(243,246,249,.80),rgba(243,246,249,.80)),var(--bgimg);background-size:cover,cover;background-position:center;background-attachment:fixed}
+body.hasbg.bgtile{background-size:cover,auto;background-repeat:no-repeat,repeat}
+html.dark body.hasbg{background-image:linear-gradient(rgba(14,21,28,.78),rgba(14,21,28,.78)),var(--bgimg)}
+body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}html.dark body.hasbg .appgrid{background:rgba(22,33,43,.6)}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}.sw{background:none;border:2px solid transparent;border-radius:12px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}.sw span{width:40px;height:40px;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.2)}.sw small{font-size:10.5px;text-align:center;line-height:1.1}.sw.on{border-color:var(--teal)}
+.bgpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}.bgo{background:none;border:2px solid transparent;border-radius:12px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}.bgo.on{border-color:var(--teal)}
+.bgprev{width:56px;height:76px;border-radius:10px;border:1px solid var(--line);background-color:var(--bg);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted)}.bgprev.tile{background-size:auto}.bgo small{font-size:10.5px;text-align:center}
+.aptile.emo .apemo{font-size:30px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}.apsub{font-size:10.5px;color:#6b7686;text-align:center;line-height:1.1;margin-top:-3px}
+.libgrid,.gamegrid{margin-top:6px}
+</style>
+</head>
+<body>
+<div id="lock" class="lock hidden">
+  <div class="logo" style="font-size:16px;padding:10px">HSE</div>
+  <div style="font-weight:700;font-size:18px">Mini HSE Library</div>
+  <div id="lockMsg" class="small" style="opacity:.85">Enter your 4-digit PIN</div>
+  <div class="pindots" id="pinDots"><span></span><span></span><span></span><span></span></div>
+  <div class="keypad" id="keypad"></div>
+</div>
+<header class="top">
+  <div class="logo">HSE</div>
+  <div><div class="t1">Mini HSE Library</div><div class="t2" id="verLbl"></div></div>
+  <span class="testbadge" id="testBadge">TEST</span>
+  <nav class="tabs" id="tabsTop"></nav>
+  <button class="iconbtn hidden" id="lockBtn" title="Lock now" data-act="lockNow">🔒</button>
+</header>
+<div class="projbar" id="projBar"></div>
+<div class="testbar" id="testBar">TEST VERSION: for trial only. Take a backup before entering important data.</div>
+<main id="main"></main>
+<nav class="bottomnav" id="tabsBottom"></nav>
+<button id="homeFab" class="homefab" data-act="nav" data-v="dash" aria-label="Home"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/></svg></button>
+<div id="modal" class="modal hidden"><div class="sheet" id="modalBody"></div></div>
+<div id="modal2" class="modal top2 hidden"><div class="sheet small" id="modal2Body"></div></div>
+<div id="toast" class="toast hidden"></div>
+<input type="file" id="restoreInput" accept=".zip,.json,.mhsb,application/zip,application/json,application/octet-stream" multiple hidden>
+<input type="file" id="catIn" hidden>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="picIn" accept="image/*" multiple hidden>
+<script>/*JSZIP*/</script>
+<script>/*PDFJS*/</script>
+<script type="text/plain" id="pdfw">/*PDFW*/</script>
+<script>
+'use strict';
+const APP_VERSION='0.1', APP_STAGE='TEST';
+const AUTO_DEMO=false;
+const CHANGELOG=[
+ ['2.4','01-Dec-2026',['⚖️ New Qatar Law section (app icon): plain-English summaries with article numbers you can read and search offline. Includes the NEW Traffic Law No. 19 of 2026 (in force 19 Dec 2026), the Labour Law with the 2026 amendments, minimum wage, safety and work-injury rules, and the heat stress decision. Team members get it too.']],
+ ['2.3','01-Dec-2026',['🎨 Themes: choose Day, Night or Auto (follows your phone), 8 colour themes, and a background picture: built-in designs or your own photo. Settings › Theme & appearance.','📱 Library folders and Games now use the same app-style icons as the home screen. Red badges show expired or expiring documents in each folder.']],
+ ['2.2','01-Dec-2026',['📱 Phone-style app icons on the Dashboard: Library, Upload, Scan, Search, Tracker, Calendar, Games, Excel, JHA Register, Team, Backup and Settings, one tap each. Red badges show what needs attention (expiring documents, overdue programs, backup due).','🏠 The bottom bar is replaced by a Home button: on any page, tap 🏠 (bottom right) to go back to the app icons.']],
+ ['2.1.1','01-Dec-2026',['📁 Opening the app is back to how it was: it opens your current project directly (project selection only when no project is chosen). Folded Settings and reliable updates stay.']],
+ ['2.1','01-Dec-2026',['📁 The app now opens with project selection, then goes straight to the Library.','⚙ Settings is tidier: every section is folded. Tap a heading to open it, tap again to close.']],
+ ['2.0.1','01-Dec-2026',['🔧 Updates always arrive now: fixed a problem where a quick update could keep showing the old version. Settings › Check for update now fetches the real latest version and installs it. Your data always stays as it is.']],
+ ['2.0','01-Dec-2026',['🗺️ Safety Saga now has 500 levels in 50 worlds (Season 2 and Season 3 revisit every world with harder levels: more questions, shorter timers, 15-question bosses).','🎉 Every level you pass gets a celebration: balloons (tap to pop them), flying H-S-E letters, your stars and a safety quote, with sound. Turn 🔊 Sound or 🎉 Celebrations off in Games.','🔁 Questions don\'t repeat: every level gives questions, words and pairs you haven\'t had yet. Only when you have seen them all does a new round start. This is backed up with your progress.']],
+ ['1.9','01-Dec-2026',['🗺️ Safety Saga now has 200 levels in 20 worlds. New: Excavation Valley, Electrical Zone, Chemical Lab, Fire Station, Environment Garden, Heat Stress Oasis, Manual Handling Market, Housekeeping Hub, Audit & Inspection Office and HSE Legends Hall. Bosses after World 10 have 12 questions.','⚡ Faster: the map shows your area (your world and the next one), with “Show all worlds” to see everything. Menu taps respond instantly, and quick repeated taps no longer pile up.','📚 Much stronger games from your documents: questions are prepared in the background (65 procedures no longer freeze the app), with new question types: definitions, abbreviations and more True/False. A new “📚 Documents for games” panel shows how many questions each procedure gives and which files have no readable text (scans).']],
+ ['1.8.1','01-Dec-2026',['👁 Team documents are now view only: they open inside the app (PDF pages, pictures, or text for Word/Excel) with no save or share buttons.','You choose who may save and share: Settings › Team sharing › tap 👁 View only next to a person to switch it to ⬇↗ ON.']],
+ ['1.8','01-Dec-2026',['☁️ Team catalogue updates by itself: when you tap Create team catalogue it is uploaded (encrypted with your team key) and every invited phone gets the new version automatically when the app is opened online. No need to send files on WhatsApp.','Only invited, signed-in team members can unlock it; removed members stop getting updates. You can still save and send the file for anyone offline.']],
+ ['1.7.1','01-Dec-2026',['⬆️ The update message now appears in the centre of the screen with a big Update now button, so updates are quick to install. Your data always stays as it is.','☁️ Game progress is now backed up online for everyone who is signed in. New phone, app removed or Chrome data cleared? Sign in again and your levels, stars and badges come back automatically.']],
+ ['1.7','01-Dec-2026',['🗺️ Safety Saga: the games are now a 100-level journey across 10 worlds (Site Induction, PPE Park, Permit Plaza, Hot Work Hills, Heights Tower, Confined Space Caves, Lifting Yard, Road & Vehicle Safety, Emergency Base, Refinery Masters).','Every level is a different game (quiz, True/False, matching, unscramble, memory, guess the word) with a 👑 boss at the end of each world. Earn up to 3 stars per level.','❤️ 5 lives: you lose one only when you fail a level; they refill every 15 minutes. Your whole team is shown on the map and the team board updates live.']],
+ ['1.6','01-Dec-2026',['🔐 Invite only: the app link opens a locked screen for anyone you have not invited. No documents, no games.','Invite your HSE team by email in Settings › Team sharing (you can paste a whole list). They sign in with Google, or with an email link for Hotmail and other non-Gmail addresses. Remove someone and they are locked out as soon as their app is online.','🗺️ Level map with your team on it: everyone\'s level updates automatically when they are online, and the team board shows who is where.','Team catalogues are locked to your invited team, so a forwarded file opens nothing.']],
+ ['1.4','01-Dec-2026',['👥 Team catalogue: share the list of your procedures (and other folders) with your HSE officers without sharing the documents. Settings › Team sharing › Create team catalogue makes a small file you send on WhatsApp.','Officers open it in the app (Library › 📥 Open team catalogue): they see a table of documents with details, can search titles and inside the documents, play the games from them, and tap 🙋 Request to send you a ready WhatsApp message.','You decide downloads: mark a document “👥 Team can download” (or choose all / none) and its file is included so they can open it directly; all others stay on request.']],
+ ['1.3.1','01-Dec-2026',['🔁 Duplicate check: when you upload a file that is already in the library (same content, even with a different file name), the check screen shows “Already in library” and skips it by default. You can choose Skip, Replace file (keep the same record) or Keep both, one by one or for all.','Uploading the same folder twice no longer doubles your documents; the result shows how many duplicates were skipped.']],
+ ['1.3','01-Dec-2026',['🔎 Search inside documents: type any topic in the Library or Dashboard search (e.g. “spark potential work permit”). The app looks through the text of every procedure, JHA and document in all folders (or just the open folder), shows the best matching passage, the other passages with your words highlighted, which document and page each one is in, and an Open button.','Spelling mistakes in searches are corrected automatically (e.g. “potentiantial” finds “potential”).','Tap “📚 Read now” once if the app says some documents haven’t been read for search yet.']],
+ ['1.2.2','01-Dec-2026',['Games read your documents completely: every page of PDFs, Word, Excel and PowerPoint, and every usable sentence becomes a question (sentences that wrap over lines are joined).','New “🎯 Play using” switch at the top of Games: choose 📚 My documents and ALL games use your documents: quiz levels, daily challenge, True/False, word search, unscramble and guess-the-word (words from your procedures, with the procedure sentence as the hint), match pairs and memory (“My rules → Numbers”), flashcards and team mode.','Tap “📚 Read my documents” once (Games › Questions) to re-read files you uploaded earlier.']],
+ ['1.2.1','30-Nov-2026',['Games now continue where you left off: if you leave the app, switch tabs or the phone closes it, your quiz, word search, puzzle or flashcards resume at the same question with your score. Timers pause while the app is in the background.']],
+ ['1.2','30-Nov-2026',['📅 Phone calendar: add programs and document expiry dates to your phone calendar (Settings › Export & calendar, Calendar tab, or each program), so you get reminders even when the app is closed.','📋 JHA & Risk Register in Excel, generated from any folder: doc no., revision, activity, department, dates, status, plus hazards, controls and risk level read from the JHA text; summary by department.','📷 Scan with camera: photograph paper documents (several pages) and save them as one PDF in a folder.','🔐 Password-protected backups (Settings › Backup): backups are locked with your password and need it to restore.']],
+ ['1.1','30-Nov-2026',['New 🎮 Games tab: HSE Quiz with 10 levels (unlock at 80%), Daily challenge with streaks, True or False Rush, Word Search, Unscramble, Guess the Word, Match Pairs, Memory Cards, Flashcards and Team Mode (pass the phone).','Questions: 93 QatarEnergy questions from public QatarEnergy documents (each with document and clause), 94 general HSE and Qatar heat-stress-law questions, plus questions made automatically from your own documents.','Badges, best scores, hide questions, and export the question bank to Excel.','Documents you upload are now also read for game questions; use Games › Read my documents for files added earlier.']],
+ ['1.0','30-Nov-2026',['First LIVE version (approved). Starts with a fresh, empty library: test data from the TEST versions is not carried over.','Includes everything tested in v0.1 to v0.7.1: projects, folders and departments, smart upload, automatic revision check (latest on top, older in grey), expiry alerts, programs calendar, dashboard, Excel export, PIN lock, backup/restore and automatic updates.']],
+ ['0.7.1','30-Nov-2026',['Test update: confirms that automatic updates from Claude reach your phone. Nothing else changed.']],
+ ['0.7','30-Nov-2026',['Smart upload now reads more file types: Word, Excel, PowerPoint (new and old .doc/.xls/.ppt), PDF, RTF, text, CSV, HTML, e-mail (.msg/.eml) and OpenDocument. Images, drawings and other files are sorted by file name and PC folder name.','PC: upload a whole folder (with sub-folders). Your PC folder names, e.g. JHA › Civil, are used to sort into app folders and departments.','Update notice: when a new version is installed you see "What\'s new"; on the installed phone app a banner offers to update.','Settings › About & updates shows the version history.']],
+ ['0.6','30-Nov-2026',['Smart upload: reads files and sorts them into folders and departments, with a check screen before saving.','Department sub-folders inside each folder (e.g. JHA › Civil).','Expiry alert per folder/document: pop-up + dashboard, dashboard only, or no tracking.','Full backup splits into parts of ~150 MB for large libraries.']],
+ ['0.5','30-Nov-2026',['Automatic revision check: latest revision on top, older revisions in grey.','Excel export with all details.','Demo data.']],
+ ['0.4','30-Nov-2026',['Backups save to phone internal storage (Downloads).']],
+ ['0.3','30-Nov-2026',['Folders view in the Library with multi-file upload.']],
+ ['0.2','30-Nov-2026',['Projects: choose a project; only its documents are shown and saved.']],
+ ['0.1','30-Nov-2026',['First test version.']]];
+const DB_NAME=APP_STAGE==='LIVE'?'MiniHSELibrary_v1':(typeof AUTO_DEMO!=='undefined'&&AUTO_DEMO?'MiniHSELibrary_demo':'MiniHSELibrary');
+const IS_MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const DEF_SETTINGS={docTypes:['Procedure','JHA','Risk Assessment','Checklist','Form','Monthly Report','Project Document'],progTypes:['Inspection','Audit','Drill','Training','Meeting'],alertDays:[30,7,1],departments:['Civil','Mechanical','Electrical','Instrumentation','Piping','Structural','Scaffolding','Lifting & Rigging','Excavation','Hydrotest','Painting & Insulation','Welding & Fabrication'],folderAlert:{'Monthly Report':'none','Form':'none','Checklist':'none'},updatedAt:0};
+const ALERTS=[['popup','🔔 Pop-up alert + dashboard'],['dash','📊 Dashboard only'],['none','No expiry tracking']];
+const STATUSES=['Current','Under review','Superseded'];
+const REPEATS=[['none','Does not repeat'],['weekly','Weekly'],['monthly','Monthly'],['quarterly','Every 3 months'],['yearly','Yearly']];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONFULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+let db;
+const S={projects:[],docs:[],programs:[],settings:null,dev:{},view:'dash',lib:{q:'',folder:null,status:'grouped',sort:'expiry'},trk:'Expiring',cal:{y:0,m:0,sel:null},unlocked:false,hiddenAt:0};
+const $=s=>document.querySelector(s);
+const main=$('#main');
+
+/* ---------- storage ---------- */
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,2);
+  r.onupgradeneeded=()=>{const d=r.result;['docs','programs','files','projects'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})});if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv',{keyPath:'key'});};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function tx(store,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));let out;
+  if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('Storage aborted (device may be full)'));});}
+const dbGetAll=s=>tx(s,'readonly',st=>st.getAll());
+const dbGet=(s,k)=>tx(s,'readonly',st=>st.get(k));
+const dbCount=(s,k)=>tx(s,'readonly',st=>st.count(k));
+const dbKeys=s=>tx(s,'readonly',st=>st.getAllKeys());
+const dbPut=(s,v)=>tx(s,'readwrite',st=>st.put(v));
+const dbDel=(s,k)=>tx(s,'readwrite',st=>st.delete(k));
+const dbClear=s=>tx(s,'readwrite',st=>st.clear());
+const saveSettings=()=>{S.settings.updatedAt=Date.now();return dbPut('kv',{key:'settings',value:S.settings});};
+const saveDev=()=>dbPut('kv',{key:'device',value:S.dev});
+function upsert(arr,rec){const i=arr.findIndex(x=>x.id===rec.id);if(i>=0)arr[i]=rec;else arr.push(rec);}
+async function requestPersist(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist();}catch(e){}}
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+const ymd=s=>s.split('-').map(Number);
+function dnum(s){const [y,m,d]=ymd(s);return Math.round(Date.UTC(y,m-1,d)/864e5);}
+function fromNum(n){const d=new Date(n*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
+const daysUntil=s=>s?dnum(s)-dnum(todayStr()):null;
+const addDays=(s,n)=>fromNum(dnum(s)+n);
+function addMonths(s,n,anchor){let [y,m,d]=ymd(s);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;const dim=new Date(Date.UTC(y,m,0)).getUTCDate();d=Math.min(anchor||d,dim);return y+'-'+pad(m)+'-'+pad(d);}
+function fmtDate(s){if(!s)return '—';const [y,m,d]=ymd(s);return pad(d)+'-'+MON[m-1]+'-'+y;}
+function fmtTs(t){if(!t)return 'Never';const d=new Date(t);return pad(d.getDate())+'-'+MON[d.getMonth()]+'-'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function fmtSize(b){if(!b)return '0 KB';if(b<1024*1024)return Math.max(1,Math.round(b/1024))+' KB';if(b<1024**3)return (b/1048576).toFixed(1)+' MB';return (b/1024**3).toFixed(2)+' GB';}
+function relDays(n){if(n===0)return 'today';if(n===1)return 'tomorrow';if(n===-1)return '1 day ago';return n>0?'in '+n+' days':(-n)+' days ago';}
+function stamp(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes());}
+function incRev(r){r=String(r||'').trim();let m;if(/^\d+$/.test(r))return String(+r+1).padStart(r.length,'0');if((m=r.match(/^(.*?)(\d+)$/)))return m[1]+String(+m[2]+1).padStart(m[2].length,'0');if(/^[A-Ya-y]$/.test(r))return String.fromCharCode(r.charCodeAt(0)+1);return '';}
+let toastT;function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),ms||2600);}
+
+/* ---------- status logic ---------- */
+const allLiveDocs=()=>S.docs.filter(d=>!d.deleted);
+const allLivePrograms=()=>S.programs.filter(p=>!p.deleted);
+const liveDocs=()=>S.docs.filter(d=>!d.deleted&&d.projectId===S.dev.activeProject);
+const livePrograms=()=>S.programs.filter(p=>!p.deleted&&p.projectId===S.dev.activeProject);
+const liveProjects=()=>S.projects.filter(p=>!p.deleted).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+const curProject=()=>S.projects.find(p=>p.id===S.dev.activeProject&&!p.deleted);
+const projLabel=p=>p?(p.code?p.code+' · ':'')+p.name:'No project';
+const folderAlert=t=>(S.settings.folderAlert||{})[t]||'popup';
+const alertOf=d=>d.alert||folderAlert(d.type);
+function effStatus(d){if(d.status==='Superseded')return 'Superseded';if(d.expiryDate&&alertOf(d)!=='none'&&daysUntil(d.expiryDate)<0)return 'Expired';return d.status||'Current';}
+function alertDaysSorted(){return [...(S.settings.alertDays||[30,7,1])].filter(n=>n>0).sort((a,b)=>a-b);}
+function maxAlert(){const a=alertDaysSorted();return a.length?a[a.length-1]:30;}
+function isExpiring(d){const e=effStatus(d);if((e!=='Current'&&e!=='Under review')||!d.expiryDate||alertOf(d)==='none')return false;const n=daysUntil(d.expiryDate);return n>=0&&n<=maxAlert();}
+function bucket(n){for(const t of alertDaysSorted())if(n<=t)return t;return null;}
+function chip(st){const cls={'Current':'ok','Under review':'rev','Expired':'bad','Superseded':'old','Expiring soon':'warn'}[st]||'info';const ic={'Current':'✓','Under review':'↻','Expired':'✕','Superseded':'⊘','Expiring soon':'!'}[st]||'';return `<span class="chip ${cls}">${ic} ${esc(st)}</span>`;}
+function nextDate(s,rep,anchor){switch(rep){case 'weekly':return addDays(s,7);case 'monthly':return addMonths(s,1,anchor);case 'quarterly':return addMonths(s,3,anchor);case 'yearly':return addMonths(s,12,anchor);}return null;}
+function occurrences(p,from,to){const out=[];if(p.status!=='active'||!p.date)return out;let d=p.date,g=0;while(d&&d<=to&&g++<600){if(d>=from)out.push(d);if(!p.repeat||p.repeat==='none')break;d=nextDate(d,p.repeat,p.anchorDay);}return out;}
+const repLabel=r=>(REPEATS.find(x=>x[0]===r)||REPEATS[0])[1];
+
+/* ---------- revision engine ---------- */
+function revKey(r){r=String(r||'').trim().toUpperCase().replace(/^REV\.?\s*/,'');if(!r)return [-1,0];if(/^\d+$/.test(r))return [2,+r];if(/^[A-Z]$/.test(r))return [1,r.charCodeAt(0)];const m=r.match(/(\d+)$/);if(m)return [2,+m[1]];return [0,0];}
+function cmpDoc(a,b){const x=revKey(a.rev),y=revKey(b.rev);if(x[0]!==y[0])return x[0]-y[0];if(x[1]!==y[1])return x[1]-y[1];const i=(a.issueDate||'').localeCompare(b.issueDate||'');if(i)return i;return (a.createdAt||0)-(b.createdAt||0);}
+const famOf=d=>d.family||d.id;
+const normTitle=t=>String(t||'').toLowerCase().replace(/\b(rev(ision)?|r)[\s._-]*([0-9]{1,3}|[a-z])\b/g,' ').replace(/[^a-z0-9]+/g,'');
+function parseName(fn){let base=String(fn).replace(/\.[^.]+$/,'');let rev='',docNo='';
+  const rm=base.match(/(^|[\s_\-.(\[])(?:rev(?:ision)?\.?[\s._-]*([0-9]{1,3}|[A-Za-z])|r[\s._-]?([0-9]{1,3}))(?=$|[\s_\-.)\]])/i);
+  if(rm){rev=(rm[2]||rm[3]).toUpperCase();base=base.slice(0,rm.index)+' '+base.slice(rm.index+rm[0].length);}
+  const dm=base.match(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+){2,}/);if(dm&&/\d/.test(dm[0])&&/[A-Za-z]/.test(dm[0])){docNo=dm[0].toUpperCase();base=base.replace(dm[0],' ');}
+  base=base.replace(/^\s*(RA|JHA|JSA|MS|MOS|PRO|SOP|CL|FRM|MR)(?=[\s_-])[\s_-]*/i,' ');
+  let title=base.replace(/_+/g,' ').replace(/[()\[\]]/g,' ').replace(/\s{2,}/g,' ').replace(/^[\s\-–.]+|[\s\-–.]+$/g,'').trim();
+  return {docNo,rev,title:title||docNo||fn};}
+async function resolveFamily(fam){const m=S.docs.filter(d=>!d.deleted&&famOf(d)===fam).sort(cmpDoc).reverse();if(m.length<2){if(m.length===1&&m[0].status==='Superseded'&&m[0].autoSup){const d={...m[0],status:'Current',autoSup:false,supersededBy:null,updatedAt:Date.now()};await dbPut('docs',d);upsert(S.docs,d);}return m[0]||null;}
+  const now=Date.now();const latest=m[0];
+  if(latest.status==='Superseded'||latest.supersededBy){const d={...latest,status:latest.status==='Superseded'?'Current':latest.status,supersededBy:null,autoSup:false,updatedAt:now};await dbPut('docs',d);upsert(S.docs,d);}
+  for(const o of m.slice(1))if(o.status!=='Superseded'||o.supersededBy!==latest.id){const d={...o,status:'Superseded',supersededBy:latest.id,autoSup:true,updatedAt:now};await dbPut('docs',d);upsert(S.docs,d);}
+  return S.docs.find(d=>d.id===latest.id);}
+async function autoLink(rec){const k=normTitle(rec.title);
+  const cands=S.docs.filter(d=>!d.deleted&&d.id!==rec.id&&d.projectId===rec.projectId&&(rec.docNo?(d.docNo||'').toUpperCase()===rec.docNo.toUpperCase():(!d.docNo&&d.type===rec.type&&k&&normTitle(d.title)===k)));
+  if(!cands.length)return null;
+  const fams=new Set(cands.map(famOf));const target=famOf(cands[0]);fams.add(famOf(rec));const now=Date.now();
+  for(const d of S.docs)if(!d.deleted&&fams.has(famOf(d))&&famOf(d)!==target){const x={...d,family:target,updatedAt:now};await dbPut('docs',x);upsert(S.docs,x);}
+  const dup=cands.some(c=>String(c.rev||'').toUpperCase()===String(rec.rev||'').toUpperCase());
+  const latest=await resolveFamily(target);return {latest,isLatest:latest&&latest.id===rec.id,dup};}
+function linkMsg(rec,info){if(!info)return '';const L=info.latest;
+  if(info.isLatest)return `Detected as latest revision (Rev ${rec.rev||'-'}) of ${rec.docNo||rec.title}. Older revision(s) marked superseded.`;
+  return `Saved as an older revision. Latest is Rev ${L.rev||'-'}.`+(info.dup?' (Same revision already existed.)':'');}
+
+/* ---------- smart reading ---------- */
+let pdfReady=null;
+function initPdf(){if(pdfReady)return pdfReady;pdfReady=Promise.resolve((()=>{try{if(!window.pdfjsLib)return false;const src=document.getElementById('pdfw').textContent;pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));return true;}catch(e){console.warn(e);return false;}})());return pdfReady;}
+async function readText(file){const n=file.name.toLowerCase();
+  try{if(n.endsWith('.pdf')){if(!(await initPdf()))return '';const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;let t='';
+      for(let i=1;i<=Math.min(500,pdf.numPages);i++){const pg=await pdf.getPage(i);const c=await pg.getTextContent();t+=c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n\f';if(t.length>300000)break;}await pdf.destroy();return t.slice(0,300000);}
+    if(/\.(docx|xlsx|pptx|docm|xlsm)$/.test(n)){const z=await JSZip.loadAsync(file);let parts;if(/\.docx|\.docm/.test(n))parts=['word/document.xml'];else if(/\.xls/.test(n))parts=['xl/sharedStrings.xml'];else parts=Object.keys(z.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)));
+      let t='';for(const p of parts){const f=z.file(p);if(!f)continue;const x=(await f.async('string')).slice(0,400000);t+=x.replace(/<\/w:p>|<\/a:p>|<\/si>|<w:br\/>/g,'\n').replace(/<w:tab\/>|<\/w:tc>/g,' ').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/[ \t]+/g,' ')+'\n';if(t.length>300000)break;}return t.slice(0,300000);}
+    if(/\.(odt|ods|odp)$/.test(n)){const z=await JSZip.loadAsync(file);const f=z.file('content.xml');if(f)return (await f.async('string')).slice(0,400000).replace(/<\/text:p>|<\/text:h>/g,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').slice(0,6000);return '';}
+    if(/\.(txt|csv|tsv|log|md|xml|json)$/.test(n))return (await file.slice(0,30000).text()).slice(0,6000);
+    if(/\.(html?|mht)$/.test(n))return (await file.slice(0,200000).text()).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s{2,}/g,'\n').slice(0,6000);
+    if(/\.rtf$/.test(n))return (await file.slice(0,300000).text()).replace(/\\par[d]?/g,'\n').replace(/\{\\\*[^{}]*\}/g,'').replace(/\\'[0-9a-f]{2}/gi,'').replace(/\\[a-z]+-?\d* ?/gi,'').replace(/[{}]/g,'').replace(/[ \t]+/g,' ').slice(0,6000);
+    if(/\.eml$/.test(n))return (await file.slice(0,100000).text()).replace(/<[^>]+>/g,' ').slice(0,6000);
+    if(/\.(doc|dot|xls|xlt|ppt|pps|msg|wps|pub|vsd)$/.test(n))return await rawStrings(file);
+  }catch(e){console.warn('read failed',file.name,e);}return '';}
+async function rawStrings(file){const b=new Uint8Array(await file.slice(0,3*1048576).arrayBuffer());const good=t=>t.length>=5&&(t.match(/[A-Za-z0-9 ,.:;\-\/()&]/g)||[]).length/t.length>0.85&&/[A-Za-z]{3}/.test(t);
+  const u=[];for(const st of [0,1]){let c='';for(let i=st;i+1<b.length;i+=2){const x=b[i]|(b[i+1]<<8);if((x>=32&&x<0x250)||x===9){c+=String.fromCharCode(x);}else{if(good(c))u.push(c.trim());c='';}if(u.length>600)break;}}
+  const a=[];let c='';for(let i=0;i<b.length;i++){const x=b[i];if((x>=32&&x<127)||x===9){c+=String.fromCharCode(x);}else{if(good(c))a.push(c.trim());c='';}if(a.length>600)break;}
+  return (u.join('\n')+'\n'+a.join('\n')).slice(0,6000);}
+const escRe=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const normF=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'').replace(/s$/,'');
+const titleCase=t=>t.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase());
+const FOLDER_RULES=[
+ {f:'JHA',code:/(^|[-_ ])(JHA|JSA)([-_ ]|$)/i,kw:/\b(JHA|JSA)\b|job hazard analysis|job safety analysis|task hazard analysis/i},
+ {f:'Risk Assessment',code:/(^|[-_ ])(RA|HIRA)[-_ ]\d/i,kw:/risk assessment|\bHIRA\b|hazard identification and risk/i},
+ {f:'Method Statement',code:/(^|[-_ ])(MS|MOS)[-_ ]\d/i,kw:/method statement|method of statement/i},
+ {f:'Procedure',code:/(^|[-_ ])(PRO|PROC|SOP)([-_ ]|$)/i,kw:/\bprocedure\b|\bSOP\b|standard operating/i},
+ {f:'Checklist',code:/(^|[-_ ])(CL|CHK)[-_ ]\d/i,kw:/check\s?-?list/i},
+ {f:'Form',code:/(^|[-_ ])(FRM|FM)([-_ ]|$)/i,kw:/\bform\b/i},
+ {f:'Monthly Report',code:/(^|[-_ ])(MR|MHR)[-_ ]\d/i,kw:/monthly\s+(hse\s+)?(report|statistics)/i},
+ {f:'Project Document',code:/(^|[-_ ])(PLN|PLAN|ERP|HSEP)([-_ ]|$)/i,kw:/\bHSE plan\b|project hse|emergency response plan|\bplan\b/i},
+ {f:'Permit',kw:/\bwork permit\b|\bPTW\b|permit no/i},
+ {f:'Certificate',kw:/certificate|third party inspection|\bTPI\b/i},
+ {f:'MSDS',kw:/\bM?SDS\b|safety data sheet/i},
+ {f:'Toolbox Talk',kw:/toolbox talk|\bTBT\b/i}];
+function resolveFolder(f){return S.settings.docTypes.find(t=>normF(t)===normF(f))||f;}
+function classify(name,text){const base=name.replace(/\.[^.]+$/,''),head=text.slice(0,500),sc={};const add=(f,n)=>sc[f]=(sc[f]||0)+n;
+  const rules=[...FOLDER_RULES];S.settings.docTypes.forEach(t=>{if(!rules.some(r=>normF(r.f)===normF(t))&&normF(t).length>2)rules.push({f:t,kw:new RegExp('\\b'+escRe(t.replace(/s$/i,''))+'s?\\b','i')});});
+  for(const r of rules){if(r.code&&r.code.test(base))add(r.f,10);if(r.kw.test(base))add(r.f,6);if(r.code&&r.code.test(head))add(r.f,4);if(r.kw.test(head))add(r.f,3);const m=text.match(new RegExp(r.kw.source,'gi'));if(m)add(r.f,Math.min(m.length,3));}
+  let best=null,bs=0;for(const r of rules){const v=sc[r.f]||0;if(v>bs){bs=v;best=r.f;}}return bs>=3?resolveFolder(best):'Unsorted';}
+const DEPT_ALIAS={CIV:'Civil',CVL:'Civil',MEC:'Mechanical',MECH:'Mechanical',ELE:'Electrical',ELEC:'Electrical',INS:'Instrumentation',INST:'Instrumentation',PIP:'Piping',PIPE:'Piping',STR:'Structural',STRU:'Structural',SCF:'Scaffolding',SCAF:'Scaffolding',LFT:'Lifting & Rigging',LIFT:'Lifting & Rigging',EXC:'Excavation',HT:'Hydrotest',HYD:'Hydrotest',PNT:'Painting & Insulation',WLD:'Welding & Fabrication',FAB:'Welding & Fabrication'};
+const matchDept=v=>S.settings.departments.find(d=>d.toLowerCase()===v.toLowerCase())||S.settings.departments.find(d=>v.toLowerCase().startsWith(d.toLowerCase()+' ')||normF(d)===normF(v));
+function detectDept(name,text,docNo){
+  const m=text.match(/(?:department|discipline|dept\.?|section|trade)\s*(?:name)?\s*[:\-–]\s*([A-Za-z][A-Za-z &\/]{2,40})/i);
+  if(m){let v=m[1].split(/\n|\s{2,}/)[0].split(/\s+(?=[A-Z][A-Za-z]+\s*[:\-–])/)[0].trim().replace(/\s+(works?|dept|department)$/i,'');const hit=matchDept(v);if(hit)return hit;const w=v.split(/\s+/).slice(0,3).join(' ');if(w.length>=3)return titleCase(w);}
+  if(docNo)for(const seg of docNo.split(/[-_]/)){const a=DEPT_ALIAS[seg.toUpperCase()];if(a)return matchDept(a)||a;}
+  const hay=(name+' \n '+text.slice(0,1500)).toLowerCase();let best='',pos=1e9;
+  for(const d of S.settings.departments){const re=new RegExp('\\b'+escRe(d.toLowerCase()).replace('\\&','(?:&|and)')+'\\b');const i=hay.search(re);if(i>=0&&i<pos){pos=i;best=d;}}return best;}
+function extractFromText(text){const o={};
+  const dn=text.match(/\b[A-Z]{2,}[A-Z0-9]*(?:-[A-Z0-9]+){2,}\b/);if(dn&&/\d/.test(dn[0]))o.docNo=dn[0];
+  const rv=text.match(/\bRev(?:ision)?\.?\s*(?:No\.?)?\s*[:\-]?\s*([0-9]{1,2}|[A-Z])\b/i);if(rv)o.rev=rv[1].toUpperCase();
+  const dt=text.match(/(?:date of issue|issue date|issued on|revision date|date)\s*[:\-]?\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/i);
+  if(dt){let y=+dt[3];if(y<100)y+=2000;const mo=+dt[2],da=+dt[1];if(mo>=1&&mo<=12&&da>=1&&da<=31&&y>1990&&y<2100)o.issueDate=`${y}-${pad(mo)}-${pad(da)}`;}
+  const tt=text.match(/(?:activity|job title|job description|task description|work activity|title)\s*[:\-–]\s*([^\n]{4,90})/i);if(tt){const v=tt[1].split(/\s+(?=[A-Z][A-Za-z]+\s*[:\-–])/)[0].trim();if(v.length>=4)o.title=v;}
+  return o;}
+function matchFolderSeg(seg){const n=normF(seg);if(n.length<2)return null;const ex=S.settings.docTypes.find(t=>normF(t)===n);if(ex)return ex;
+  for(const r of FOLDER_RULES){if(normF(r.f)===n||(r.kw.test(seg)&&seg.length<=40))return resolveFolder(r.f);}return null;}
+function pathInfo(path){const segs=String(path||'').split('/').slice(0,-1);const o={folder:null,dept:null};if(!segs.length)return o;
+  for(let i=0;i<segs.length;i++){const f=matchFolderSeg(segs[i]);if(f){o.folder=f;const nx=segs[i+1];if(nx&&!matchFolderSeg(nx)){o.dept=matchDept(nx)||(DEPT_ALIAS[nx.toUpperCase()]?matchDept(DEPT_ALIAS[nx.toUpperCase()])||DEPT_ALIAS[nx.toUpperCase()]:titleCase(nx.replace(/[_]+/g,' ').trim()).slice(0,30));}}}
+  if(!o.dept)for(const g of segs){const d=matchDept(g)||(DEPT_ALIAS[g.toUpperCase()]&&(matchDept(DEPT_ALIAS[g.toUpperCase()])||DEPT_ALIAS[g.toUpperCase()]));if(d){o.dept=d;break;}}
+  return o;}
+const SKIP_FILE=/^(thumbs\.db|desktop\.ini|\.ds_store)$|^~\$|^\._|\.(tmp|lnk|ini)$/i;
+async function analyseFile(file,fixedFolder){const pn=parseName(file.name);const text=await readText(file);const ex=extractFromText(text);const path=file.webkitRelativePath||'';const pi=pathInfo(path);
+  const docNo=pn.docNo||ex.docNo||'';const rev=pn.rev||ex.rev||'';
+  const generic=/^(scan|scanned|document|doc|file|new file|new|img|image|untitled|copy|cam|page|pdf|attachment|whatsapp)\b/i;
+  const weak=!pn.title||pn.title===docNo||/^[\d\s.()_-]+$/.test(pn.title)||generic.test(pn.title)||pn.title.split(/\s+/).length<2;
+  let ct=ex.title;if(!ct){const heads=/^(job (hazard|safety) analysis|task hazard analysis|risk assessment|method statement|procedure|check ?list|form|jha|jsa)$/i;
+    ct=(text.split('\n').map(l=>l.trim()).find(l=>l.length>=8&&l.length<=90&&!heads.test(l)&&!/:/.test(l)&&!/\b[A-Z]{2,}[A-Z0-9]*(?:-[A-Z0-9]+){2,}\b/.test(l)&&/[a-z]{3}/i.test(l)))||'';}
+  const title=(weak&&ct)?ct:pn.title;
+  const folder=fixedFolder||pi.folder||classify(file.name,text);const dept=pi.dept||detectDept(file.name,text,docNo);
+  return {file,name:file.name,path,docNo,rev,title,folder,dept,issueDate:ex.issueDate||'',read:!!text.trim(),text:text.slice(0,300000)};}
+
+/* ---------- modals ---------- */
+function showModal(html){$('#modalBody').innerHTML=html;$('#modal').classList.remove('hidden');$('#modal').scrollTop=0;}
+function closeModal(){$('#modal').classList.add('hidden');$('#modalBody').innerHTML='';}
+function showModal2(html){$('#modal2Body').innerHTML=html;$('#modal2').classList.remove('hidden');}
+function closeModal2(){$('#modal2').classList.add('hidden');$('#modal2Body').innerHTML='';}
+function confirmBox(msg,ok,danger){return new Promise(res=>{showModal2(`<p style="margin-top:0">${msg}</p><div class="btnrow"><button class="btn ${danger?'danger':'primary'}" id="cbOk">${esc(ok||'OK')}</button><button class="btn" id="cbNo">Cancel</button></div>`);
+  $('#cbOk').onclick=()=>{closeModal2();res(true)};$('#cbNo').onclick=()=>{closeModal2();res(false)};});}
+function askText(title,def,hint){return new Promise(res=>{showModal2(`<h3 style="margin-top:0">${esc(title)}</h3>${hint?`<p class="muted small">${hint}</p>`:''}<input id="atIn" value="${esc(def||'')}"><div class="btnrow"><button class="btn primary" id="atOk">OK</button><button class="btn" id="atNo">Cancel</button></div>`);
+  const i=$('#atIn');i.focus();i.select();const ok=()=>{const v=i.value.trim();closeModal2();res(v||null)};$('#atOk').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()};$('#atNo').onclick=()=>{closeModal2();res(null)};});}
+function progressBox(title){showModal2(`<h3 style="margin-top:0">${esc(title)}</h3><div class="muted small" id="pgMsg">Please wait…</div><div class="progress"><div id="pgBar"></div></div>`);}
+function setProgress(p,msg){const b=$('#pgBar');if(b)b.style.width=Math.min(100,p)+'%';if(msg&&$('#pgMsg'))$('#pgMsg').textContent=msg;}
+
+/* ---------- navigation ---------- */
+const TABS=[['dash','Dashboard','▦'],['lib','Library','📚'],['trk','Tracker','☑'],['cal','Calendar','📅'],['game','Games','🎮'],['law','Qatar Law','⚖️'],['set','Settings','⚙']];
+function buildNav(){$('#tabsTop').innerHTML=TABS.map(t=>`<button data-act="nav" data-v="${t[0]}">${t[1]}</button>`).join('');
+  $('#tabsBottom').innerHTML=TABS.map(t=>`<button data-act="nav" data-v="${t[0]}"><span class="i">${t[2]}</span>${t[1]}</button>`).join('');}
+function render(){if(!S.unlocked)return;if(ROLE!=='owner'){document.body.classList.remove('appnav','athome');return teamRender();}document.body.classList.remove('gate','team');document.body.classList.add('appnav');document.body.classList.toggle('athome',S.view==='dash');if(!curProject()&&S.view!=='law'&&!(CAT&&((S.view==='lib'&&S.lib.folder==='__cat')||S.view==='game'))){drawProjBar();document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));main.innerHTML=`<div class="card empty"><div style="font-size:30px">📁</div><b>Select or create a project to start</b><div class="small" style="margin-top:6px">Received a team catalogue from your HSE Coordinator? Open it here, no project needed.</div><div class="btnrow" style="justify-content:center"><button class="btn primary" data-act="projSwitch">Choose project</button>${CAT?'<button class="btn" data-act="openFolder" data-f="__cat">👥 View team catalogue</button><button class="btn" data-act="nav" data-v="game">🎮 Games</button>':'<button class="btn" data-act="catImport">📥 Open team catalogue</button>'}</div></div>`;return;}document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  if(S.view!=='game')stopGameTimers();
+  ({dash:renderDash,lib:renderLib,trk:renderTrk,cal:renderCal,game:renderGames,law:renderLaw,set:renderSet})[S.view]();
+  $('#lockBtn').classList.toggle('hidden',!S.dev.pinHash);drawProjBar();}
+function drawProjBar(){const p=curProject();$('#projBar').innerHTML=`<span>📁</span><span class="pn">${p?esc(projLabel(p))+(p.location?` <span style="font-weight:400;opacity:.8">· ${esc(p.location)}</span>`:''):'No project selected'}</span><button data-act="projSwitch">${liveProjects().length>1?'Change project':'Projects'}</button>`;}
+window.addEventListener('popstate',()=>{if(ROLE==='owner'&&S.view!=='dash'&&S.unlocked){if(document.querySelector('.modal.show'))try{closeModal();closeModal2();}catch(e){}S.view='dash';render();}});
+let GO_T=0;function go(v){if(ROLE==='owner'&&v!=='dash'&&S.view==='dash')try{history.pushState({v},'');}catch(e){}S.view=v;document.querySelectorAll('[data-act=nav]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0);if(GO_T)return;GO_T=requestAnimationFrame(()=>setTimeout(()=>{GO_T=0;render();},0));}
+
+/* ---------- cards ---------- */
+function docCard(d,mode){const e=effStatus(d);const n=d.expiryDate?daysUntil(d.expiryDate):null;let exp='';
+  const am=alertOf(d);
+  if(d.expiryDate&&am==='none')exp=`<span class="muted">Review date: ${fmtDate(d.expiryDate)} · not tracked</span>`;
+  else if(d.expiryDate){const cls=e==='Expired'?'bad':(isExpiring(d)?'warn':'muted');exp=`<span class="${cls}">Expiry/review: ${fmtDate(d.expiryDate)}${e!=='Superseded'?' ('+relDays(n)+')':''}</span>${am==='dash'&&e!=='Superseded'?'<span class="muted small">📊 dashboard only</span>':''}`;}
+  else exp='<span class="muted">No expiry date</span>';
+  const older=mode==='older';return `<div class="card doc ${older?'older':''} ${mode==='latest'?'latestc':''}" data-open="${d.id}">${older?'<div class="oldlbl">↳ Older revision</div>':''}<div class="row1"><div class="title">${esc(d.title||'(untitled)')}</div><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${mode==='latest'?'<span class="chip latest">★ Latest</span>':''}${chip(isExpiring(d)?'Expiring soon':e)}</span></div>
+  <div class="meta">${esc(d.docNo||'No doc no.')} · Rev ${esc(d.rev||'-')} · ${esc(d.type||'')}${d.dept?' › '+esc(d.dept):''}</div>
+  <div class="meta2">${exp}${!d.docNo&&!d.expiryDate&&am!=='none'&&effStatus(d)!=='Superseded'?'<span class="warn small">✎ Add details</span>':''}${d.fileId?`<span class="file">📎 ${esc(d.fileName)}</span>`:''}</div></div>`;}
+function progCard(p,dateOverride){const d=dateOverride||p.date;const n=daysUntil(d);const over=p.status==='active'&&d===p.date&&n<0;
+  const st=p.status!=='active'?'<span class="okc">Completed</span>':over?`<span class="bad">Overdue by ${-n} day${n===-1?'':'s'}</span>`:`<span class="${n<=(p.remindDays??3)?'warn':'muted'}">Due ${relDays(n)}</span>`;
+  return `<div class="card prog" data-prog="${p.id}"><div class="row1"><div class="title">${esc(p.title)}</div><span class="chip ${over?'bad':'info'}">${esc(p.type)}</span></div>
+  <div class="meta">${fmtDate(d)}${p.time?' · '+esc(p.time):''}${p.location?' · '+esc(p.location):''} · ${repLabel(p.repeat)}</div>
+  <div class="meta2">${st}${p.status==='active'&&d===p.date?`<button class="btn sm" data-act="progDone" data-id="${p.id}">✓ Mark done</button>`:''}</div></div>`;}
+
+/* ---------- dashboard ---------- */
+const APP_IC={
+lib:'<path d="M4 19V5.5A1.5 1.5 0 0 1 5.5 4H8v16H5.5A1.5 1.5 0 0 1 4 19z"/><path d="M8 4h4.5v16H8z"/><path d="M14 5.4l3.2-.9 3.7 13.9-3.2.9z"/>',
+up:'<path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+scan:'<path d="M4 8.5h3l1.8-3h6.4l1.8 3h3V19H4z"/><circle cx="12" cy="13.5" r="3.4"/>',
+search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.6-4.6"/>',
+trk:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8 12.2 2.8 2.8L16.2 9"/>',
+cal:'<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10.5h16M9 3.5v4M15 3.5v4"/>',
+game:'<rect x="2.5" y="8" width="19" height="10" rx="5"/><path d="M7.5 11v4M5.5 13h4"/><circle cx="15.8" cy="12" r=".9" fill="#fff"/><circle cx="18" cy="14.4" r=".9" fill="#fff"/>',
+xlsx:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.5h16M4 14.8h16M10 4v16"/>',
+reg:'<rect x="5" y="5" width="14" height="16" rx="2.5"/><path d="M9 3h6v4H9zM8.5 12h7M8.5 16h4.5"/>',
+team:'<circle cx="9" cy="9" r="3"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="10" r="2.4"/><path d="M15.6 14.7a4.4 4.4 0 0 1 5.4 4.3"/>',
+backup:'<path d="M7 18.5a4 4 0 0 1-.6-8A6 6 0 0 1 18 9.6a4.5 4.5 0 0 1-.5 8.9z"/><path d="M12 16.5V11M9.6 13.4 12 11l2.4 2.4"/>',
+law:'<path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+set:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/>'};
+const APPS=[['lib','Library','#5b9cff','#2454c9'],['up','Upload','#3fd18a','#13985a'],['scan','Scan','#b07cff','#6d3fd1'],['search','Search','#3ad1d6','#0f8f9c'],['law','Qatar Law','#c9a24a','#8a6512'],['trk','Tracker','#ffb547','#e5780b'],['cal','Calendar','#ff7a7a','#d93636'],['game','Games','#ff7ac3','#c2329a'],['xlsx','Excel','#4cc77a','#1e7d45'],['reg','JHA Register','#ffd257','#d39a00'],['team','Team','#8c8cff','#4b46d6'],['backup','Backup','#5ac8ff','#1882d0'],['set','Settings','#9aa5b5','#5c6878']];
+function appGridHtml(badges){return `<div class="appgrid">${APPS.map(([k,n,c1,c2])=>`<button class="appic" data-act="appGo" data-a="${k}"><span class="aptile" style="background:linear-gradient(145deg,${c1},${c2})"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${APP_IC[k]}</svg>${badges[k]?`<span class="apbadge">${badges[k]>99?'99+':badges[k]}</span>`:''}</span><span class="aplbl">${n}</span></button>`).join('')}</div>`;}
+function appGo(k){switch(k){case 'lib':go('lib');break;case 'up':S.lib.folder=null;go('lib');setTimeout(()=>{const i=$('#bulkIn');if(i)i.click();},120);break;case 'scan':startScan();break;
+  case 'search':{const q=$('#dq');if(q){q.scrollIntoView({block:'center'});q.focus();}break;}case 'trk':go('trk');break;case 'cal':go('cal');break;case 'game':go('game');break;case 'xlsx':exportChoice();break;case 'reg':registerChoice();break;
+  case 'team':S.openSec='Team sharing';go('set');break;case 'backup':S.openSec='Backup & sync';go('set');break;case 'law':S.law.id=null;go('law');break;case 'set':go('set');break;}}
+function renderDash(){const docs=liveDocs();const st={Current:0,'Under review':0,Expired:0,Superseded:0};docs.forEach(d=>st[effStatus(d)]++);
+  const expiring=docs.filter(isExpiring);const active=docs.length-st.Superseded;
+  const tiles=[['Active documents',active,'','all'],['Current',st.Current,'ok','Current'],['Under review',st['Under review'],'rev','Under review'],[`Expiring ≤ ${maxAlert()} days`,expiring.length,'warn','Expiring'],['Expired',st.Expired,'bad','Expired'],['Superseded',st.Superseded,'old','Superseded']];
+  const attention=docs.filter(d=>effStatus(d)==='Expired'||isExpiring(d)).sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate));
+  const t=todayStr(),wk=addDays(t,7);const progs=livePrograms().filter(p=>p.status==='active');
+  const over=progs.filter(p=>p.date<t).sort((a,b)=>a.date.localeCompare(b.date));
+  const soon=[];progs.forEach(p=>occurrences(p,t,wk).forEach(d=>soon.push({p,d})));soon.sort((a,b)=>a.d.localeCompare(b.d));
+  const byType={};docs.filter(d=>effStatus(d)!=='Superseded').forEach(d=>byType[d.type]=(byType[d.type]||0)+1);
+  const types=Object.entries(byType).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...types.map(x=>x[1]));
+  const lastB=Math.max(S.dev.lastFull||0,S.dev.lastQuick||0);const bOld=docs.length&&(!lastB||Date.now()-lastB>7*864e5);
+  main.innerHTML=`<h1>Dashboard <span class="muted" style="font-size:14px;font-weight:500">· ${esc(projLabel(curProject()))}</span></h1>
+  ${appGridHtml({trk:attention.length,cal:over.length,backup:bOld?1:0})}
+  <form id="dashSearch" class="toolbar" style="margin-bottom:12px"><input id="dq" class="search" type="search" placeholder="🔎 Search inside all documents, e.g. spark potential work permit"><button class="btn primary" type="submit">Search</button></form>
+  ${docs.length===0&&progs.length===0?`<div class="card empty"><div style="font-size:30px">📚</div><b>This project's library is empty</b><p class="small">Add your documents in <b>Library</b> (tip: do it on your PC first), then use <b>Settings › Full backup</b> and restore on your phone.</p><button class="btn primary" data-act="newDoc">＋ Add first document</button></div><div style="height:14px"></div>`:''}
+  <div class="tiles">${tiles.map(x=>`<button class="tile ${x[2]}" data-act="goTrk" data-tab="${x[3]}"><div class="n">${x[1]}</div><div class="l">${esc(x[0])}</div></button>`).join('')}</div>
+  <div class="grid2">
+   <div class="panel"><h3>⚠ Needs attention</h3>${attention.length?attention.slice(0,8).map(d=>{const n=daysUntil(d.expiryDate);return `<div class="line" data-open="${d.id}"><span class="l1">${esc(d.docNo?d.docNo+' · ':'')}${esc(d.title)}</span><span class="${n<0?'bad':'warn'}" style="white-space:nowrap">${n<0?'Expired '+(-n)+'d ago':relDays(n)}</span></div>`}).join('')+(attention.length>8?`<div class="line" data-act="goTrk" data-tab="Expiring"><span class="muted">+${attention.length-8} more…</span></div>`:''):'<div class="muted small">Nothing expired or expiring soon. 👍</div>'}</div>
+   <div class="panel"><h3>📅 Programs: overdue & next 7 days</h3>${over.length||soon.length?over.map(p=>`<div class="line" data-prog="${p.id}"><span class="l1">${esc(p.title)} <span class="muted small">(${esc(p.type)})</span></span><span class="bad" style="white-space:nowrap">Overdue ${-daysUntil(p.date)}d</span></div>`).join('')+soon.slice(0,8).map(x=>`<div class="line" data-prog="${x.p.id}"><span class="l1">${esc(x.p.title)} <span class="muted small">(${esc(x.p.type)})</span></span><span class="${daysUntil(x.d)<=1?'warn':'muted'}" style="white-space:nowrap">${fmtDate(x.d)}</span></div>`).join(''):'<div class="muted small">No programs due in the next 7 days.</div>'}
+     <div class="btnrow"><button class="btn sm" data-act="newProg">＋ Add program</button></div></div>
+   <div class="panel"><h3>Documents by type <span class="muted small">(excl. superseded)</span></h3>${types.length?`<div class="bars">${types.map(([k,v])=>`<div class="bar" title="${esc(k)}: ${v} document${v>1?'s':''}"><span class="lbl">${esc(k)}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><span class="v">${v}</span></div>`).join('')}</div>`:'<div class="muted small">No documents yet.</div>'}</div>
+   <div class="panel"><h3>💾 Backup</h3><div class="kv"><div>Last full backup</div><div>${fmtTs(S.dev.lastFull)}</div><div>Last quick backup</div><div>${fmtTs(S.dev.lastQuick)}</div><div>Storage used</div><div id="dashStore">…</div></div>
+     ${bOld?'<div class="warn small" style="margin-top:8px">⚠ No backup in the last 7 days.</div>':''}
+     <div class="btnrow"><button class="btn sm primary" data-act="fullBackup">Full backup</button><button class="btn sm" data-act="quickBackup">Quick backup</button><button class="btn sm" data-act="restore">Restore</button></div></div>
+  </div>`;
+  storageText().then(s=>{const el=$('#dashStore');if(el)el.textContent=s;});const dsf=$('#dashSearch');if(dsf)dsf.onsubmit=e=>{e.preventDefault();const v=$('#dq').value.trim();if(!v)return;S.lib.q=v;S.lib.folder=null;S.lib.dept=null;go('lib');};}
+async function storageText(){try{const e=await navigator.storage.estimate();return fmtSize(e.usage)+' used · up to ~'+fmtSize(e.quota)+' allowed on this device';}catch(x){return 'Unknown';}}
+
+/* ---------- library ---------- */
+function typeOptions(arr,sel){const a=[...arr];if(sel&&!a.includes(sel))a.push(sel);return a.map(t=>`<option ${t===sel?'selected':''}>${esc(t)}</option>`).join('');}
+const FOLDER_IC={'Procedure':'📘','JHA':'🦺','Risk Assessment':'⚠️','Checklist':'☑️','Form':'📝','Monthly Report':'📊','Project Document':'📁'};
+const fIcon=t=>FOLDER_IC[t]||'📁';
+const inFolder=()=>S.lib.folder&&S.lib.folder!=='__all'&&S.lib.folder!=='__cat';
+function deptStats(t){const ds=liveDocs().filter(d=>d.type===t);const m={};ds.forEach(d=>{const k=d.dept||'__none';(m[k]=m[k]||[]).push(d);});return m;}
+function folderStats(t){const ds=liveDocs().filter(d=>d.type===t);return {n:ds.filter(d=>effStatus(d)!=='Superseded').length,exp:ds.filter(d=>effStatus(d)==='Expired').length,soon:ds.filter(isExpiring).length};}
+function renderLib(){const L=S.lib;if(L.folder==='__cat')return renderCatalog();if(inFolder()&&!S.settings.docTypes.includes(L.folder))L.folder=null;
+  if(!L.folder){main.innerHTML=`<h1>Library <span class="muted" style="font-size:14px;font-weight:500">· folders</span></h1><div class="toolbar"><input id="q" class="search" type="search" placeholder="🔍 Search titles and inside all documents…" value="${esc(L.q)}"><button class="btn" data-act="xlsx" title="Export to Excel">📊 Excel</button></div>
+    <div class="dropzone smart" id="drop"><div>✨ <b>Smart upload</b>: add any files here</div><div class="small muted">The app reads each file and sorts it into the right folder and department (creating new ones if needed). You check before saving. ${IS_MOBILE?'Tap to choose files.':'Drag & drop files or folders, or click; select many at once.'}</div><div class="small" style="margin-top:8px"><button class="btn sm" data-act="scanStart" type="button">📷 Scan with camera</button></div><input type="file" id="bulkIn" multiple hidden>${!IS_MOBILE?'<div class="small" style="margin-top:8px"><button class="btn sm" data-act="pickDir" type="button">📁 Upload a whole folder from PC</button> <span class="muted">includes sub-folders</span></div>':''}<input type="file" id="dirIn" webkitdirectory directory multiple hidden></div><div id="folderArea"></div>`;
+    $('#q').oninput=e=>{L.q=e.target.value;drawFolders();};bindDrop();drawFolders();return;}
+  const all=L.folder==='__all';const idx=S.settings.docTypes.indexOf(L.folder);
+  const dm=all?{}:deptStats(L.folder);const dkeys=Object.keys(dm).filter(k=>k!=='__none').sort();const hasD=dkeys.length>0;if(L.dept&&!dm[L.dept])L.dept=null;
+  const dTile=(k,lab)=>{const ds=dm[k]||[];const n=ds.filter(d=>effStatus(d)!=='Superseded').length,ex=ds.filter(d=>effStatus(d)==='Expired').length,so=ds.filter(isExpiring).length;return `<button class="sub ${L.dept===k?'on':''}" data-act="openDept" data-d="${esc(k)}"><span>📂 ${esc(lab)}</span><span class="muted small">${n}</span>${ex?`<span class="chip bad">${ex}</span>`:''}${so?`<span class="chip warn">${so}</span>`:''}</button>`;};
+  main.innerHTML=`<div class="crumb"><button class="btn sm" data-act="libBack">‹ Folders</button><span class="muted">Library ›</span>${L.dept?`<a href="#" data-act="openDept" data-d="" class="crumbl">${fIcon(L.folder)} ${esc(L.folder)}</a><span class="muted">›</span><b>📂 ${esc(L.dept==='__none'?'No department':L.dept)}</b>`:`<b>${all?'🗂️ All documents':fIcon(L.folder)+' '+esc(L.folder)}</b>`}</div>
+  ${hasD?`<div class="subs"><button class="sub ${!L.dept?'on':''}" data-act="openDept" data-d=""><span>All departments</span></button>${dkeys.map(k=>dTile(k,k)).join('')}${dm.__none?dTile('__none','No department'):''}</div>`:''}
+  <div class="toolbar"><input id="q" class="search" type="search" placeholder="🔍 Search titles and inside documents in this folder…" value="${esc(L.q)}">${all?'':'<button class="btn primary" data-act="newDoc">＋ Add with details</button><button class="btn" data-act="scanStart" title="Scan with camera">📷</button>'}</div>
+  ${all?'':`<div class="dropzone" id="drop"><div>⬆ <b>Upload files</b> to <b>${esc(L.folder)}${L.dept&&L.dept!=='__none'?' › '+esc(L.dept):''}</b></div><div class="small muted">${IS_MOBILE?'Tap to choose one or more files':'Drag & drop files here, or click to choose (you can select many at once)'}</div><input type="file" id="bulkIn" multiple hidden>${!IS_MOBILE?'<div class="small" style="margin-top:8px"><button class="btn sm" data-act="pickDir" type="button">📁 Upload a whole folder from PC</button> <span class="muted">includes sub-folders</span></div>':''}<input type="file" id="dirIn" webkitdirectory directory multiple hidden></div>`}
+  <div class="filters two"><select id="fStatus">${[['grouped','Latest first + older revisions'],['latest','Latest revisions only'],['Current','Current'],['Under review','Under review'],['Expiring','Expiring soon'],['Expired','Expired'],['Superseded','Superseded']].map(([v,l])=>`<option value="${v}" ${L.status===v?'selected':''}>${l}</option>`).join('')}</select>
+  <select id="fSort">${[['expiry','Sort: expiry date (soonest)'],['updated','Sort: recently added/updated'],['docno','Sort: doc number'],['title','Sort: title A–Z']].map(([v,l])=>`<option value="${v}" ${L.sort===v?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div id="libCount" class="muted small" style="margin:2px 2px 8px"></div><div id="libList" class="list"></div><div id="ftRes"></div>
+  ${all?'':`<div class="btnrow" style="margin-top:16px;align-items:center"><label class="small muted" style="display:flex;align-items:center;gap:6px">Expiry alert for this folder: <select id="fAlert" style="width:auto">${ALERTS.map(a=>`<option value="${a[0]}" ${folderAlert(L.folder)===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label></div><div class="btnrow"><button class="btn sm" data-act="renType" data-kind="docTypes" data-i="${idx}">✎ Rename folder</button><button class="btn sm danger" data-act="delType" data-kind="docTypes" data-i="${idx}">Delete folder</button><button class="btn sm" data-act="regOpen" data-f="${esc(L.folder)}">📋 Register (Excel)</button></div>`}`;
+  $('#q').oninput=e=>{L.q=e.target.value;drawLib();};$('#fStatus').onchange=e=>{L.status=e.target.value;drawLib();};$('#fSort').onchange=e=>{L.sort=e.target.value;drawLib();};
+  bindDrop();const fa=$('#fAlert');if(fa)fa.onchange=async()=>{S.settings.folderAlert[L.folder]=fa.value;await saveSettings();toast('Folder alert setting saved');render();};
+  drawLib();}
+function bindDrop(){const dz=$('#drop');if(!dz)return;const bi=$('#bulkIn'),di=$('#dirIn');dz.onclick=e=>{if(e.target.closest('[data-act=pickDir],[data-act=scanStart]'))return;bi.click();};bi.onchange=()=>{const fs=[...bi.files];bi.value='';bulkUpload(fs);};
+  if(di)di.onchange=()=>{const fs=[...di.files];di.value='';bulkUpload(fs);};
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};dz.ondragleave=()=>dz.classList.remove('over');
+  dz.ondrop=async e=>{e.preventDefault();dz.classList.remove('over');const its=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+    if(its.some(x=>x.isDirectory)){progressBox('Reading folders…');const out=[];await Promise.all(its.map(en=>walkEntry(en,'',out)));closeModal2();bulkUpload(out);}else bulkUpload([...e.dataTransfer.files]);};}
+async function walkEntry(en,pre,out){if(en.isFile){const f=await new Promise((res,rej)=>en.file(res,rej));try{Object.defineProperty(f,'webkitRelativePath',{value:pre+f.name});}catch(e){}out.push(f);return;}
+  if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise((res,rej)=>rd.readEntries(res,rej));for(const c of batch)await walkEntry(c,pre+en.name+'/',out);}while(batch.length);}}
+function drawFolders(){const L=S.lib,area=$('#folderArea');
+  if(L.q.trim()){const r=filterDocs();area.innerHTML=`<h3 style="margin-top:4px">📁 Matching documents <span class="muted small">(${r.length}, by title / doc no. / notes)</span></h3><div class="list">${r.length?r.slice(0,20).map(d=>docCard(d)).join(''):'<div class="card empty small">No titles or doc numbers match.</div>'}</div><div id="ftRes"></div>${CAT?(()=>{const t=L.q.toLowerCase().split(/\s+/).filter(Boolean);const m=catDocs().filter(d=>t.every(x=>[d.title,d.docNo,d.type,d.dept].join(' ').toLowerCase().includes(x)));return m.length?`<h3>👥 Team catalogue: matching titles <span class="muted small">(${m.length})</span></h3><div class="list">${m.slice(0,10).map(d=>`<div class="card doc" data-act="catDet" data-id="${d.cid}"><div class="row1"><div class="title">${esc(d.title)}</div>${chip(effStatus(d))}</div><div class="meta">${esc(d.docNo||'')} · Rev ${esc(d.rev||'-')} · ${esc(d.type)}</div></div>`).join('')}</div>`:'';})():''}<div id="ftCatRoot"></div>`;scheduleFT(L.q,null);if(CAT)scheduleFT(L.q,null,'cat','ftCatRoot');return;}
+  const all=liveDocs().filter(d=>effStatus(d)!=='Superseded').length;
+  area.innerHTML=`<div class="appgrid libgrid">${S.settings.docTypes.map(t=>{const x=folderStats(t);return emoTile('openFolder',`data-f="${esc(t)}"`,fIcon(t),t,`${x.n} doc${x.n===1?'':'s'}`,palOf(t),x.exp+x.soon);}).join('')}
+  ${emoTile('openFolder','data-f="__all"','🗂️','All documents',`${all} docs`,['#7f8ea3','#46566b'],0)}
+  ${emoTile('newFolder','','＋','New folder','',['#cfd8e3','#9aa9bb'],0)}
+  ${CAT?emoTile('openFolder','data-f="__cat"','👥','Team catalogue',`${CAT.docs.length} docs`,['#8c8cff','#4b46d6'],0):emoTile('catImport','','📥','Team catalogue','open file',['#8c8cff','#4b46d6'],0)}</div>`;}
+async function fileHash(blob){try{if(window.crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return 'sha256:'+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}}catch(e){}
+  const n=blob.size;let h=0x811c9dc5;for(const p of [blob.slice(0,65536),blob.slice(Math.max(0,Math.floor(n/2)-32768),Math.floor(n/2)+32768),blob.slice(Math.max(0,n-65536))]){for(const x of new Uint8Array(await p.arrayBuffer())){h^=x;h=Math.imul(h,16777619)>>>0;}}return 'fnv:'+n+':'+h.toString(16);}
+async function hashOfDoc(d,method){if(d.fileHash&&d.fileHash.split(':')[0]===method)return d.fileHash;const r=await dbGet('files',d.fileId);if(!r)return null;const h=await fileHash(r.blob);const x={...d,fileHash:h};await dbPut('docs',x);upsert(S.docs,x);return h;}
+async function findDup(file,hash,seen){const m=hash.split(':')[0];for(const d of liveDocs().filter(d=>d.fileId&&d.fileSize===file.size)){if(await hashOfDoc(d,m)===hash)return {id:d.id,label:docLabel(d)};}if(seen&&seen.has(hash))return {batch:true,label:seen.get(hash)};return null;}
+async function bulkUpload(files){files=files.filter(f=>!SKIP_FILE.test(f.name)&&f.size>0);if(!files.length){toast('No files to upload');return;}const fixed=inFolder()?S.lib.folder:null;
+  const big=files.filter(f=>f.size>10*1048576);if(big.length&&!(await confirmBox(`${big.length} file(s) are larger than 10 MB. Large files make backups bigger and slower. Continue?`,'Continue')))return;
+  progressBox('Reading files…');const items=[];const seen=new Map();
+  for(let i=0;i<files.length;i++){setProgress(i/files.length*100,`Reading ${i+1}/${files.length}: ${files[i].name}`);try{items.push(await analyseFile(files[i],fixed));}catch(e){console.warn(e);items.push(null);}if(!items[items.length-1]){items.pop();const pn=parseName(files[i].name);items.push({file:files[i],name:files[i].name,docNo:pn.docNo,rev:pn.rev,title:pn.title,folder:fixed||'Unsorted',dept:'',issueDate:'',read:false});}
+    const it=items[items.length-1];try{it.hash=await fileHash(files[i]);it.dup=await findDup(files[i],it.hash,seen);it.action=it.dup?'skip':'save';seen.set(it.hash,it.name);}catch(e){console.warn('hash',e);}}
+  if(fixed&&S.lib.dept&&S.lib.dept!=='__none')items.forEach(it=>{if(!it.dept)it.dept=S.lib.dept;});
+  closeModal2();showReview(items);}
+let REV=[];
+function matchInfo(it){if(!it.docNo)return '';const ex=liveDocs().filter(d=>(d.docNo||'').toUpperCase()===it.docNo.toUpperCase());if(!ex.length)return '';
+  const top=ex.slice().sort(cmpDoc).reverse()[0];const c=cmpDoc({rev:it.rev,issueDate:it.issueDate,createdAt:Date.now()},top);
+  return String(top.rev||'').toUpperCase()===String(it.rev||'').toUpperCase()?`<span class="chip warn">⚠ Rev ${esc(it.rev||'-')} already exists</span>`:c>0?`<span class="chip ok">🔁 New revision → will be Latest (was Rev ${esc(top.rev||'-')})</span>`:`<span class="chip old">🔁 Older revision → grey (Latest is Rev ${esc(top.rev||'-')})</span>`;}
+function showReview(items){REV=items;const folders=[...new Set([...S.settings.docTypes,...items.map(i=>i.folder),'Unsorted'])];
+  const byF={};items.forEach(i=>byF[i.folder]=(byF[i.folder]||0)+1);const newF=Object.keys(byF).filter(f=>!S.settings.docTypes.includes(f));
+  const deps=[...new Set(items.map(i=>i.dept).filter(Boolean))];const newD=deps.filter(d=>!S.settings.departments.some(x=>x.toLowerCase()===d.toLowerCase()));
+  const dups=items.filter(i=>i.dup).length;const unread=items.filter(i=>!i.read).length;const fromPath=items.filter(i=>i.path).length;
+  showModal(`<div class="mhead"><div><h2>🔍 Check before saving (${items.length} file${items.length===1?'':'s'})</h2><div class="small muted">📁 ${esc(projLabel(curProject()))}</div></div><button class="x" data-act="close">✕</button></div>
+  <div class="small">The app read each file and suggested the folder, department, doc no., revision and title. Change anything that's wrong, then tap <b>Save all</b>.</div>
+  <div class="revsum">${Object.entries(byF).map(([f,n])=>`<span class="chip ${f==='Unsorted'?'warn':'info'}">${fIcon(f)} ${esc(f)}: ${n}${newF.includes(f)?' (new folder)':''}</span>`).join('')}</div>
+  ${deps.length?`<div class="small muted">Departments found: ${deps.map(d=>esc(d)+(newD.includes(d)?' <b>(new)</b>':'')).join(', ')}</div>`:''}
+  ${fromPath?`<div class="small muted" style="margin-top:4px">📁 Your PC folder names were used to sort ${fromPath} file(s).</div>`:''}
+  ${unread?`<div class="small warn" style="margin-top:4px">${unread} file(s) had no readable text (scanned PDF, image, drawing etc.), so they were sorted by file name${fromPath?' and folder name':''}.</div>`:''}
+  ${dups?`<div class="dupbox"><b>🔁 ${dups} duplicate${dups===1?'':'s'} found</b>: ${dups===1?'this file is':'these files are'} already in the library (same content). By default they are <b>skipped</b>.<div class="btnrow" style="margin-top:6px"><button class="btn sm" data-act="revDupAll" data-v="skip">Skip all duplicates</button><button class="btn sm" data-act="revDupAll" data-v="replace">Replace all</button><button class="btn sm" data-act="revDupAll" data-v="save">Keep all (save again)</button></div></div>`:''}
+  <div class="btnrow" style="margin:10px 0"><button class="btn primary" data-act="revSave">✓ Save ${items.length-items.filter(i=>i.dup&&i.action==='skip').length} of ${items.length}</button><button class="btn" data-act="close">Cancel</button></div>
+  <datalist id="revDept">${[...new Set([...S.settings.departments,...deps])].map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+  <div id="revRows">${items.slice(0,150).map((it,i)=>revRow(it,i,folders)).join('')}</div>
+  ${items.length>150?`<div class="small muted" style="margin:8px 0">Showing the first 150 for checking. All ${items.length} will be saved with their suggested details.</div>`:''}
+  <div class="btnrow"><button class="btn primary" data-act="revSave">✓ Save ${items.length-items.filter(i=>i.dup&&i.action==='skip').length} of ${items.length}</button><button class="btn" data-act="close">Cancel</button></div>`);
+  $('#revRows').oninput=$('#revRows').onchange=e=>{const el=e.target;const i=+el.dataset.i,k=el.dataset.k;if(isNaN(i)||!k)return;
+    if(k==='folder'&&el.value==='__new'){askText('New folder name','',"e.g. Permits, Certificates").then(v=>{if(v){REV[i].folder=v;const o=document.createElement('option');o.textContent=v;o.value=v;el.insertBefore(o,el.lastElementChild);el.value=v;}else el.value=REV[i].folder;});return;}
+    REV[i][k]=el.value.trim();if(k==='docNo'||k==='rev'){const m=document.getElementById('rm'+i);if(m)m.innerHTML=matchInfo(REV[i]);}};}
+function revRow(it,i,folders){return `<div class="revrow ${it.dup?'isdup':''}">${it.dup?`<div class="small dupline">🔁 ${it.dup.batch?'Same file appears twice in this upload: '+esc(it.dup.label):'Already in library: <b>'+esc(it.dup.label)+'</b>'} <select data-i="${i}" data-k="action" style="width:auto;padding:4px 6px;margin-left:4px"><option value="skip" ${it.action==='skip'?'selected':''}>Skip</option>${it.dup.batch?'':`<option value="replace" ${it.action==='replace'?'selected':''}>Replace file</option>`}<option value="save" ${it.action==='save'?'selected':''}>Keep both</option></select></div>`:''}<div class="small" style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><span class="muted" style="word-break:break-all">📄 ${esc(it.path||it.name)} · ${fmtSize(it.file.size)}${it.read?'':' · <span class="warn">not readable</span>'}</span><span id="rm${i}">${matchInfo(it)}</span></div>
+  <div class="revgrid"><label>Folder<select data-i="${i}" data-k="folder">${folders.map(f=>`<option value="${esc(f)}" ${f===it.folder?'selected':''}>${esc(f)}</option>`).join('')}<option value="__new">＋ New folder…</option></select></label>
+  <label>Department<input data-i="${i}" data-k="dept" list="revDept" value="${esc(it.dept)}" placeholder="—"></label>
+  <label>Doc no.<input data-i="${i}" data-k="docNo" value="${esc(it.docNo)}"></label>
+  <label>Rev<input data-i="${i}" data-k="rev" value="${esc(it.rev)}"></label>
+  <label class="wide">Title<input data-i="${i}" data-k="title" value="${esc(it.title)}"></label></div></div>`;}
+async function saveReview(){const items=REV;closeModal();progressBox('Saving files…');let i=0,linked=0,olderN=0,skipped=0,replaced=0;const newF=new Set(),newD=new Set();const now=Date.now();
+  try{for(const it of items){
+      if(it.dup&&it.action==='skip'){skipped++;continue;}
+      if(!it.hash){try{it.hash=await fileHash(it.file);}catch(e){}}
+      if(it.dup&&!it.dup.batch&&it.action==='replace'){const old=S.docs.find(d=>d.id===it.dup.id);if(old){const fid=uid();await dbPut('files',{id:fid,blob:it.file,name:it.name,type:it.file.type,size:it.file.size});const x={...old,fileId:fid,fileName:it.name,fileType:it.file.type||'',fileSize:it.file.size,fileHash:it.hash,text:it.text||old.text||'',textV:4,updatedAt:Date.now()};await dbPut('docs',x);upsert(S.docs,x);if(old.fileId)await dbDel('files',old.fileId);replaced++;setProgress((i+skipped+replaced)/items.length*100,`Replacing ${it.name}`);continue;}}
+      const folder=(it.folder||'Unsorted').trim();if(!S.settings.docTypes.includes(folder)){S.settings.docTypes.push(folder);newF.add(folder);}
+      let dept=(it.dept||'').trim();if(dept){const m=matchDept(dept);if(m)dept=m;else{S.settings.departments.push(dept);newD.add(dept);}}
+      const fid=uid(),id=uid();await dbPut('files',{id:fid,blob:it.file,name:it.name,type:it.file.type,size:it.file.size});
+      const rec={id,family:id,projectId:S.dev.activeProject,type:folder,dept,title:it.title||it.name,docNo:it.docNo||'',rev:it.rev||'',status:'Current',issueDate:it.issueDate||'',expiryDate:'',notes:'',alert:'',text:it.text||'',textV:4,fileHash:it.hash||'',fileId:fid,fileName:it.name,fileType:it.file.type||'',fileSize:it.file.size,createdAt:now+i,updatedAt:now+i};
+      await dbPut('docs',rec);S.docs.push(rec);const info=await autoLink(rec);if(info){linked++;if(!info.isLatest)olderN++;}i++;setProgress(i/items.length*100,`Saving ${i}/${items.length}: ${it.name}`);}}
+  catch(e){console.error(e);toast('Saving stopped: '+e.message,6000);}
+  await saveSettings();REV=[];requestPersist();S.lib.status='grouped';render();
+  showModal2(`<h3 style="margin-top:0">✅ ${i} file${i===1?'':'s'} saved</h3><div class="small">${skipped?`⏭ <b>${skipped}</b> duplicate${skipped===1?'':'s'} skipped (already in the library).<br>`:''}${replaced?`♻ <b>${replaced}</b> file${replaced===1?'':'s'} replaced in existing records.<br>`:''}${newF.size?`📁 New folder(s): <b>${[...newF].map(esc).join(', ')}</b><br>`:''}${newD.size?`🏷 New department(s): <b>${[...newD].map(esc).join(', ')}</b><br>`:''}${linked?`🔁 <b>${linked}</b> linked as revisions of existing documents${olderN?` (${olderN} older, shown in grey)`:''}. Latest is always on top.<br>`:''}Add expiry dates only where needed: open a document › Edit.</div><div class="btnrow"><button class="btn primary" data-act="close2">OK</button></div>`);}
+function filterDocs(){const L=S.lib;const toks=L.q.toLowerCase().split(/\s+/).filter(Boolean);
+  let r=liveDocs().filter(d=>{const e=effStatus(d);
+    if(inFolder()&&d.type!==L.folder)return false;
+    if(inFolder()&&L.dept&&(L.dept==='__none'?!!d.dept:d.dept!==L.dept))return false;
+    if(L.status==='active'&&e==='Superseded')return false;
+    if(L.status==='latest'&&e==='Superseded')return false;
+    if(L.status==='Expiring'&&!isExpiring(d))return false;
+    if(['Current','Under review','Expired','Superseded'].includes(L.status)&&e!==L.status)return false;
+    if(toks.length){const h=[d.title,d.docNo,d.type,d.dept,d.notes,d.rev,d.fileName].join(' ').toLowerCase();return toks.every(t=>h.includes(t));}
+    return true;});
+  r.sort(sortCmp);return r;}
+function sortCmp(a,b){const s=S.lib.sort;return s==='updated'?b.updatedAt-a.updatedAt:s==='docno'?(a.docNo||'').localeCompare(b.docNo||'',undefined,{numeric:true}):s==='title'?(a.title||'').localeCompare(b.title||''):((a.expiryDate||'9999')).localeCompare(b.expiryDate||'9999');}
+function drawLib(){const L=S.lib;const r=filterDocs();let html,label;
+  if(L.status==='grouped'){const keys=[...new Set(r.map(famOf))];
+    const groups=keys.map(k=>liveDocs().filter(d=>famOf(d)===k&&(!inFolder()||d.type===L.folder)).sort(cmpDoc).reverse()).filter(g=>g.length);
+    const lim=L.limit||100;const more=groups.length>lim;const shown=groups.slice(0,lim);
+    groups.sort((a,b)=>sortCmp(a[0],b[0]));const olderN=groups.reduce((n,g)=>n+g.length-1,0);
+    html=shown.map(g=>docCard(g[0],g.length>1?'latest':'')+g.slice(1).map(d=>docCard(d,'older')).join('')).join('')+(more?`<button class="btn" data-act="libMore">Show more (${groups.length-lim} more)</button>`:'');
+    label=`${groups.length} document${groups.length===1?'':'s'}${olderN?` · ${olderN} older revision${olderN===1?'':'s'} shown in grey`:''}`;}
+  else{const lim=L.limit||100;html=r.slice(0,lim).map(d=>docCard(d)).join('')+(r.length>lim?`<button class="btn" data-act="libMore">Show more (${r.length-lim} more)</button>`:'');label=r.length+' document'+(r.length===1?'':'s');}
+  $('#libCount').textContent=label;if(L.q&&L.q.trim().length>=3)scheduleFT(L.q,L.folder==='__all'?null:L.folder);else{const f=$('#ftRes');if(f)f.innerHTML='';}
+  $('#libList').innerHTML=html?html:`<div class="card empty">${liveDocs().some(d=>!inFolder()||d.type===S.lib.folder)?'No documents match your search/filters.':'This folder is empty. Upload files above or tap <b>＋ Add with details</b>.'}</div>`;}
+
+/* ---------- document view / form ---------- */
+async function openDoc(id){const d=S.docs.find(x=>x.id===id);if(!d)return;const e=effStatus(d);
+  const fam=liveDocs().filter(x=>x.family&&x.family===d.family&&x.id!==d.id).sort((a,b)=>b.createdAt-a.createdAt);
+  const has=d.fileId?(await dbCount('files',d.fileId))>0:false;const n=d.expiryDate?daysUntil(d.expiryDate):null;
+  showModal(`<div class="mhead"><div><h2>${esc(d.title)}</h2><div style="margin-top:6px">${chip(e)} ${isExpiring(d)?chip('Expiring soon'):''}</div></div><button class="x" data-act="close">✕</button></div>
+  <div class="kv"><div>Folder</div><div>${esc(d.type)}${d.dept?' › '+esc(d.dept):''}</div><div>Expiry alert</div><div>${esc((ALERTS.find(a=>a[0]===alertOf(d))||ALERTS[0])[1])}</div><div>Document no.</div><div>${esc(d.docNo||'—')}</div><div>Revision</div><div>${esc(d.rev||'—')}</div>
+  <div>Issue date</div><div>${fmtDate(d.issueDate)}</div><div>Expiry / review</div><div>${fmtDate(d.expiryDate)}${n!=null&&e!=='Superseded'?` <span class="${n<0?'bad':isExpiring(d)?'warn':'muted'}">(${relDays(n)})</span>`:''}</div>
+  <div>Last updated</div><div>${fmtTs(d.updatedAt)}</div></div>
+  ${d.notes?`<div class="notes">${esc(d.notes)}</div>`:''}
+  <div class="filebox">${d.fileId?(has?`📎 <b>${esc(d.fileName)}</b> <span class="muted">· ${fmtSize(d.fileSize)}</span><div class="btnrow"><button class="btn primary" data-act="fileOpen" data-id="${d.id}">Open</button><button class="btn" data-act="fileDl" data-id="${d.id}">⬇ Download</button><button class="btn" data-act="fileShare" data-id="${d.id}">↗ Share</button></div>`:`📎 ${esc(d.fileName)}<div class="warn small" style="margin-top:4px">The file isn't on this device yet. Restore a <b>Full backup</b> to get it.</div>`):'<span class="muted">No file attached.</span>'}</div>
+  <div class="btnrow"><button class="btn" data-act="editDoc" data-id="${d.id}">✎ Edit</button>${e!=='Superseded'?`<button class="btn" data-act="newRev" data-id="${d.id}">⧉ New revision</button><button class="btn" data-act="toggleReview" data-id="${d.id}">${d.status==='Under review'?'Mark current':'Mark under review'}</button>`:''}
+  <button class="btn" data-act="shareDetails" data-id="${d.id}">Share details</button><button class="btn ${d.teamDl?'primary':''}" data-act="toggleTeamDl" data-id="${d.id}" title="Include this file when you share a team catalogue">👥 Team can download: ${d.teamDl?'ON':'OFF'}</button>${has&&e==='Superseded'?`<button class="btn" data-act="removeFile" data-id="${d.id}">Remove file (keep record)</button>`:''}<button class="btn danger" data-act="delDoc" data-id="${d.id}">Delete</button></div>
+  ${fam.length?`<h3>Other revisions</h3><div class="list">${fam.map(d=>docCard(d)).join('')}</div>`:''}`);}
+function docForm(old,mode){const x=mode==='new'?{type:inFolder()?S.lib.folder:S.settings.docTypes[0],status:'Current'}:mode==='rev'?{...old,rev:incRev(old.rev),issueDate:todayStr(),expiryDate:'',status:'Current',notes:old.notes}:old;
+  const sts=mode==='edit'?STATUSES:['Current','Under review'];
+  showModal(`<div class="mhead"><h2>${mode==='edit'?'Edit document':mode==='rev'?'New revision':'Add document'}</h2><button class="x" data-act="close">✕</button></div>
+  <form id="docF" class="form" autocomplete="off">
+  ${mode==='edit'&&liveProjects().length>1?`<label class="full">Project<select name="projectId">${liveProjects().map(p=>`<option value="${p.id}" ${p.id===x.projectId?'selected':''}>${esc(projLabel(p))}</option>`).join('')}</select></label>`:`<div class="full small muted">Project: <b>${esc(projLabel(S.projects.find(p=>p.id===(x.projectId||S.dev.activeProject))))}</b></div>`}
+  <label>Folder<select name="type">${typeOptions(S.settings.docTypes,x.type)}<option value="__new">＋ Add new folder…</option></select></label>
+  <label>Document number<input name="docNo" value="${esc(x.docNo||'')}" placeholder="e.g. DOPET-HSE-PRO-001"></label>
+  <label class="full">Title *<input name="title" required value="${esc(x.title||'')}"></label>
+  <label>Revision<input name="rev" value="${esc(x.rev||'')}" placeholder="e.g. 0, 1, A"></label>
+  <label>Status<select name="status">${sts.map(s=>`<option ${s===x.status?'selected':''}>${s}</option>`).join('')}</select></label>
+  <label>Issue date<input type="date" name="issueDate" value="${esc(x.issueDate||'')}"></label>
+  <label>Department / sub-folder<input name="dept" list="deptList" value="${esc(x.dept||(mode==='new'&&S.lib.dept&&S.lib.dept!=='__none'?S.lib.dept:''))}" placeholder="optional, e.g. Civil"><datalist id="deptList">${S.settings.departments.map(d=>`<option value="${esc(d)}">`).join('')}</datalist></label>
+  <label>Expiry alert<select name="alert"><option value="">Folder default (${esc((ALERTS.find(a=>a[0]===folderAlert(x.type))||ALERTS[0])[1])})</option>${ALERTS.map(a=>`<option value="${a[0]}" ${x.alert===a[0]?'selected':''}>${a[1]}</option>`).join('')}</select></label>
+  <label>Expiry / review date <span class="muted small" style="font-weight:400">(optional)</span><input type="date" name="expiryDate" value="${esc(x.expiryDate||'')}"></label>
+  <label class="full">Notes<textarea name="notes" rows="3">${esc(x.notes||'')}</textarea></label>
+  <label class="full">${mode==='edit'&&x.fileId?'Replace file':'Attach file'} <span class="muted small" style="font-weight:400">(PDF, Word, Excel, PowerPoint, JPG, PNG… any type)</span><input type="file" name="file"></label>
+  ${mode==='edit'&&x.fileId?`<div class="full small muted">Current file: <b>${esc(x.fileName)}</b> (${fmtSize(x.fileSize)}). <label class="inline" style="display:inline-flex"><input type="checkbox" name="rmFile"> Remove it</label></div>`:''}
+  ${mode==='rev'?`<div class="full small muted">The previous revision (Rev ${esc(old.rev||'-')}) will be marked <b>Superseded</b> when you save.</div>`:''}
+  <div class="full btnrow"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" data-act="close">Cancel</button></div></form>`);
+  const f=$('#docF');let prevType=x.type;
+  f.type.onchange=async()=>{if(f.type.value!=='__new'){prevType=f.type.value;return;}const v=await askText('New folder / document type','', 'e.g. Permits, Equipment Certificates, Training Certificates');
+    if(v){if(!S.settings.docTypes.includes(v)){S.settings.docTypes.push(v);await saveSettings();}const o=document.createElement('option');o.textContent=v;f.type.insertBefore(o,f.type.lastElementChild);f.type.value=v;prevType=v;}else f.type.value=prevType;};
+  f.file.onchange=()=>{const fl=f.file.files[0];if(!fl||mode==='edit')return;const pn=parseName(fl.name);if(!f.title.value.trim())f.title.value=pn.title;if(!f.docNo.value.trim()&&pn.docNo)f.docNo.value=pn.docNo;if(mode==='new'&&!f.rev.value.trim()&&pn.rev)f.rev.value=pn.rev;};
+  f.onsubmit=ev=>{ev.preventDefault();saveDoc(f,old,mode).catch(err=>{console.error(err);toast('Could not save: '+err.message,5000);});};}
+async function saveDoc(f,old,mode){const file=f.file.files[0];const g=n=>(f[n].value||'').trim();
+  if(!g('title')){toast('Title is required');return;}
+  let fh='';if(file){try{fh=await fileHash(file);const dp=await findDup(file,fh,null);if(dp&&(mode!=='edit'||dp.id!==old.id)&&!(await confirmBox(`🔁 This file is already in the library as <b>${esc(dp.label)}</b>. Save it again anyway?`,'Save again')))return;}catch(e){}}
+  if(file&&file.size>10*1048576&&!(await confirmBox(`This file is <b>${fmtSize(file.size)}</b>. Large files make backups bigger and slower. Save anyway?`,'Save anyway')))return;
+  const now=Date.now();let rec=mode==='edit'?{...old}:{id:uid(),createdAt:now,fileId:null,fileName:null,fileType:null,fileSize:0};
+  Object.assign(rec,{type:f.type.value==='__new'?S.settings.docTypes[0]:f.type.value,docNo:g('docNo'),title:g('title'),rev:g('rev'),status:f.status.value,issueDate:f.issueDate.value,expiryDate:f.expiryDate.value,notes:f.notes.value.trim(),dept:g('dept'),alert:f.alert.value,updatedAt:now});
+  if(rec.dept&&!S.settings.departments.some(d=>d.toLowerCase()===rec.dept.toLowerCase())){S.settings.departments.push(rec.dept);await saveSettings();}
+  if(mode!=='edit')rec.projectId=S.dev.activeProject;else if(f.projectId)rec.projectId=f.projectId.value;
+  if(mode==='new')rec.family=rec.id;
+  if(mode==='rev'){rec.family=old.family||old.id;rec.prevId=old.id;}
+  const oldFile=mode==='edit'?old.fileId:null;
+  if(file){const fid=uid();await dbPut('files',{id:fid,blob:file,name:file.name,type:file.type,size:file.size});let tx='';try{tx=(await readText(file)).slice(0,300000);}catch(e){}Object.assign(rec,{fileId:fid,fileName:file.name,fileType:file.type||'',fileSize:file.size,text:tx,textV:4,fileHash:fh});}
+  else if(mode==='edit'&&f.rmFile&&f.rmFile.checked)Object.assign(rec,{fileId:null,fileName:null,fileType:null,fileSize:0,text:''});
+  await dbPut('docs',rec);upsert(S.docs,rec);
+  if(oldFile&&oldFile!==rec.fileId)await dbDel('files',oldFile);
+  if(mode==='rev'){const o={...old,family:old.family||old.id,status:'Superseded',supersededBy:rec.id,autoSup:true,updatedAt:now};await dbPut('docs',o);upsert(S.docs,o);}
+  let msg=mode==='rev'?'New revision saved; old one superseded':'Saved';
+  if(mode==='new'){msg=linkMsg(rec,await autoLink(rec))||msg;}
+  if(mode==='edit'){const keyChanged=(old.docNo||'')!==rec.docNo||(old.rev||'')!==rec.rev||normTitle(old.title)!==normTitle(rec.title)||old.projectId!==rec.projectId||old.type!==rec.type;
+    if(keyChanged){const oldFam=famOf(old);const sib=S.docs.some(d=>!d.deleted&&d.id!==rec.id&&famOf(d)===oldFam);
+      const stillMatch=rec.docNo&&(old.docNo||'').toUpperCase()===rec.docNo.toUpperCase()&&old.projectId===rec.projectId;
+      if(!stillMatch&&sib){const x={...S.docs.find(d=>d.id===rec.id),family:rec.id,supersededBy:null,status:rec.status==='Superseded'&&old.autoSup?'Current':rec.status,updatedAt:Date.now()};await dbPut('docs',x);upsert(S.docs,x);await resolveFamily(oldFam);}
+      const cur=S.docs.find(d=>d.id===rec.id);const info=await autoLink(cur);if(info)msg=linkMsg(cur,info);else await resolveFamily(famOf(cur));}}
+  requestPersist();closeModal();toast(msg,4500);render();}
+async function getFile(d){const r=await dbGet('files',d.fileId);if(!r){toast('File is not on this device');return null;}
+  return new File([r.blob],d.fileName||r.name||'file',{type:d.fileType||r.type||'application/octet-stream'});}
+function downloadBlob(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},60000);}
+async function fileOpen(d,page){const f=await getFile(d);if(!f)return;
+  if(/^image\//.test(f.type)){const url=URL.createObjectURL(f);showModal2(`<div class="mhead"><b>${esc(f.name)}</b><button class="x" data-act="close2">✕</button></div><img src="${url}" class="preview" alt="">`);return;}
+  if(!IS_MOBILE&&(f.type==='application/pdf'||/^text\//.test(f.type))){const w=window.open(URL.createObjectURL(f)+(page&&f.type==='application/pdf'?'#page='+page:''),'_blank');if(w)return;}
+  downloadBlob(f,f.name);toast((IS_MOBILE?'Opening… tap the download notification to view':'File downloaded. Open it from your Downloads')+(page?` — go to page ${page}`:''),4500);}
+async function shareFile(d){const f=await getFile(d);if(!f)return;const text=`${d.title}${d.docNo?'\n'+d.docNo:''} Rev ${d.rev||'-'}`;
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:d.title,text});return;}}catch(e){if(e.name==='AbortError')return;}
+  downloadBlob(f,f.name);toast('Direct sharing of this file type isn\'t supported here, so it was downloaded. Attach it in WhatsApp/email.',5000);}
+async function shareDetails(d){const text=`${d.title}\nType: ${d.type}\nDoc no.: ${d.docNo||'-'}  Rev ${d.rev||'-'}\nIssue: ${fmtDate(d.issueDate)}  Expiry/review: ${fmtDate(d.expiryDate)}\nStatus: ${effStatus(d)}${d.notes?'\nNotes: '+d.notes:''}`;
+  try{if(navigator.share){await navigator.share({title:d.title,text});return;}}catch(e){if(e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(text);toast('Details copied. Paste into WhatsApp/email');}catch(e){showModal2(`<textarea rows="8">${esc(text)}</textarea><div class="btnrow"><button class="btn" data-act="close2">Close</button></div>`);}}
+async function delDoc(d){if(!(await confirmBox(`Delete <b>${esc(d.title)}</b>${d.fileId?' and its file':''}? This can't be undone on this device.`,'Delete',true)))return;
+  const t={id:d.id,deleted:true,updatedAt:Date.now(),family:d.family};await dbPut('docs',t);upsert(S.docs,t);if(d.fileId)await dbDel('files',d.fileId);await resolveFamily(famOf(d));closeModal();toast('Deleted');render();}
+
+/* ---------- tracker ---------- */
+function renderTrk(){const docs=liveDocs();const groups={Current:[],'Under review':[],Expiring:[],Expired:[],Superseded:[]};
+  docs.forEach(d=>{const e=effStatus(d);groups[e].push(d);if(isExpiring(d))groups.Expiring.push(d);});
+  if(S.trk==='all')S.trk='Current';
+  const lbl={Current:'Current','Under review':'Under review',Expiring:'Expiring soon',Expired:'Expired',Superseded:'Superseded'};
+  const list=groups[S.trk].sort((a,b)=>(a.expiryDate||'9999').localeCompare(b.expiryDate||'9999'));
+  main.innerHTML=`<h1>Tracker</h1><div class="seg">${Object.keys(groups).map(k=>`<button class="${S.trk===k?'on':''}" data-act="trkTab" data-tab="${k}">${lbl[k]} (${groups[k].length})</button>`).join('')}</div>
+  <div class="muted small" style="margin-bottom:8px">${{Current:'Approved and in use.','Under review':'Being revised or awaiting approval.',Expiring:`Current or under review, expiring within ${maxAlert()} days.`,Expired:'Expiry/review date has passed. Renew, revise or supersede.',Superseded:'Replaced by a newer revision (kept for history).'}[S.trk]}</div>
+  <div class="list">${list.length?list.map(d=>docCard(d)).join(''):'<div class="card empty">Nothing here.</div>'}</div>`;}
+
+/* ---------- calendar ---------- */
+function renderCal(){const c=S.cal;const t=todayStr();if(!c.y){const a=ymd(t);c.y=a[0];c.m=a[1];}
+  const dim=new Date(Date.UTC(c.y,c.m,0)).getUTCDate();const first=`${c.y}-${pad(c.m)}-01`,last=`${c.y}-${pad(c.m)}-${pad(dim)}`;const startDow=new Date(Date.UTC(c.y,c.m-1,1)).getUTCDay();
+  const ev={};const add=(d,k,v)=>{(ev[d]=ev[d]||{p:[],d:[],k:[]})[k].push(v);};
+  const progs=livePrograms();
+  progs.forEach(p=>{occurrences(p,first,last).forEach(d=>add(d,'p',p));(p.history||[]).forEach(h=>{if(h.done>=first&&h.done<=last)add(h.done,'k',{p,h});});});
+  liveDocs().filter(d=>d.expiryDate&&effStatus(d)!=='Superseded'&&d.expiryDate>=first&&d.expiryDate<=last).forEach(d=>add(d.expiryDate,'d',d));
+  let cells='';['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(w=>cells+=`<div class="dow">${w}</div>`);
+  for(let i=0;i<startDow;i++)cells+='<div class="day blank"></div>';
+  for(let i=1;i<=dim;i++){const ds=`${c.y}-${pad(c.m)}-${pad(i)}`;const e=ev[ds];const dow=(startDow+i-1)%7;
+    const overdue=e&&e.p.some(p=>p.date===ds&&ds<t);
+    cells+=`<div class="day ${ds===t?'today':''} ${c.sel===ds?'sel':''} ${dow===5?'fri':''}" data-act="calSel" data-d="${ds}"><span class="dn">${i}</span><div class="dots">${e?(e.p.length?`<span class="dot ${overdue?'o':'p'}">${e.p.length}P</span>`:'')+(e.d.length?`<span class="dot d">${e.d.length}D</span>`:'')+(e.k.length?`<span class="dot k">✓${e.k.length}</span>`:''):''}</div></div>`;}
+  let selHtml='';if(c.sel&&c.sel>=first&&c.sel<=last){const e=ev[c.sel]||{p:[],d:[],k:[]};
+    selHtml=`<div class="panel" style="margin-top:12px"><h3>${fmtDate(c.sel)}</h3>${!e.p.length&&!e.d.length&&!e.k.length?'<div class="muted small">Nothing on this day.</div>':''}
+    <div class="list">${e.p.map(p=>progCard(p,c.sel)).join('')}${e.d.map(d=>docCard(d)).join('')}${e.k.map(x=>`<div class="card prog" data-prog="${x.p.id}"><div class="row1"><div class="title">${esc(x.p.title)}</div><span class="chip ok">✓ Done</span></div><div class="meta">Due ${fmtDate(x.h.due)} · done ${fmtDate(x.h.done)}${x.h.note?' · '+esc(x.h.note):''}</div></div>`).join('')}</div>
+    <div class="btnrow"><button class="btn sm" data-act="newProg" data-d="${c.sel}">＋ Add program on this day</button></div></div>`;}
+  const act=progs.filter(p=>p.status==='active');const over=act.filter(p=>p.date<t).sort((a,b)=>a.date.localeCompare(b.date));
+  const up=[];act.forEach(p=>{const o=occurrences(p,t,addDays(t,60));if(o.length)up.push({p,d:o[0]});});up.sort((a,b)=>a.d.localeCompare(b.d));
+  main.innerHTML=`<h1>Scheduled programs</h1><div class="cal-head"><button class="btn sm" data-act="calNav" data-n="-1">‹</button><span class="mname">${MONFULL[c.m-1]} ${c.y}</span><button class="btn sm" data-act="calNav" data-n="1">›</button><button class="btn sm" data-act="calToday">Today</button><span style="flex:1"></span><button class="btn" data-act="calIcs">📅 Phone calendar</button><button class="btn primary" data-act="newProg">＋ Add program</button></div>
+  <div class="cal">${cells}</div>
+  <div class="legend"><span><span class="dot p">P</span> Program due</span><span><span class="dot o">P</span> Overdue</span><span><span class="dot d">D</span> Document expiry</span><span><span class="dot k">✓</span> Completed</span></div>
+  ${selHtml}
+  ${over.length?`<h3 class="bad">Overdue (${over.length})</h3><div class="list">${over.map(p=>progCard(p)).join('')}</div>`:''}
+  <h3>Upcoming: next 60 days (${up.length})</h3><div class="muted small" style="margin:-4px 0 8px">Shows the next due date of each program. The calendar above shows every repeat.</div><div class="list">${up.length?up.slice(0,40).map(x=>progCard(x.p,x.d)).join(''):'<div class="card empty">No programs scheduled. Tap <b>＋ Add program</b>.</div>'}</div>
+  ${progs.filter(p=>p.status!=='active').length?`<h3>Completed one-off programs</h3><div class="list">${progs.filter(p=>p.status!=='active').map(p=>progCard(p)).join('')}</div>`:''}`;}
+function progForm(p,presetDate){const x=p||{type:S.settings.progTypes[0],date:presetDate||todayStr(),repeat:'none',remindDays:3,status:'active'};
+  showModal(`<div class="mhead"><h2>${p?'Edit program':'Add program'}</h2><button class="x" data-act="close">✕</button></div>
+  <form id="progF" class="form" autocomplete="off">
+  <label class="full">Title *<input name="title" required value="${esc(x.title||'')}" placeholder="e.g. Monthly fire extinguisher inspection"></label>
+  <label>Type<select name="type">${typeOptions(S.settings.progTypes,x.type)}<option value="__new">＋ Add new type…</option></select></label>
+  <label>${p&&p.status==='active'?'Next due date':'Date'} *<input type="date" name="date" required value="${esc(x.date||'')}"></label>
+  <label>Time<input type="time" name="time" value="${esc(x.time||'')}"></label>
+  <label>Location<input name="location" value="${esc(x.location||'')}"></label>
+  <label>Repeats<select name="repeat">${REPEATS.map(r=>`<option value="${r[0]}" ${r[0]===x.repeat?'selected':''}>${r[1]}</option>`).join('')}</select></label>
+  <label>Remind me (days before)<input type="number" name="remindDays" min="0" max="90" value="${x.remindDays??3}"></label>
+  <label class="full">Notes<textarea name="notes" rows="2">${esc(x.notes||'')}</textarea></label>
+  ${p&&(p.history||[]).length?`<div class="full"><h3 style="margin-top:4px">Completion history</h3>${[...p.history].reverse().map(h=>`<div class="small" style="padding:3px 0;border-top:1px solid #eef2f5">✓ Due ${fmtDate(h.due)} · done ${fmtDate(h.done)}${h.note?' · '+esc(h.note):''}</div>`).join('')}</div>`:''}
+  <div class="full btnrow"><button type="submit" class="btn primary">Save</button>${p&&p.status==='active'?`<button type="button" class="btn" data-act="progDone" data-id="${p.id}">✓ Mark done</button><button type="button" class="btn" data-act="progIcs" data-id="${p.id}">📅 Add to phone calendar</button>`:''}${p&&p.status!=='active'?`<button type="button" class="btn" data-act="progReopen" data-id="${p.id}">Reopen</button>`:''}${p?`<button type="button" class="btn danger" data-act="delProg" data-id="${p.id}">Delete</button>`:''}<button type="button" class="btn" data-act="close">Cancel</button></div></form>`);
+  const f=$('#progF');let prev=x.type;
+  f.type.onchange=async()=>{if(f.type.value!=='__new'){prev=f.type.value;return;}const v=await askText('New program type','','e.g. Toolbox Talk, Emergency Drill, Site Walk');
+    if(v){if(!S.settings.progTypes.includes(v)){S.settings.progTypes.push(v);await saveSettings();}const o=document.createElement('option');o.textContent=v;f.type.insertBefore(o,f.type.lastElementChild);f.type.value=v;prev=v;}else f.type.value=prev;};
+  f.onsubmit=async ev=>{ev.preventDefault();const g=n=>(f[n].value||'').trim();if(!g('title')||!g('date')){toast('Title and date are required');return;}
+    const now=Date.now();const rec=p?{...p}:{id:uid(),createdAt:now,history:[],status:'active',projectId:S.dev.activeProject};
+    Object.assign(rec,{title:g('title'),type:f.type.value==='__new'?S.settings.progTypes[0]:f.type.value,date:g('date'),time:g('time'),location:g('location'),repeat:f.repeat.value,remindDays:Math.max(0,parseInt(f.remindDays.value)||0),notes:f.notes.value.trim(),anchorDay:ymd(g('date'))[2],updatedAt:now});
+    await dbPut('programs',rec);upsert(S.programs,rec);requestPersist();closeModal();toast('Program saved');render();};}
+function progDone(p){showModal2(`<h3 style="margin-top:0">Mark done: ${esc(p.title)}</h3><div class="small muted">Due ${fmtDate(p.date)}</div>
+  <div class="form" style="margin-top:10px"><label>Done on<input type="date" id="pdDate" value="${todayStr()}"></label><label class="full">Note (optional)<textarea id="pdNote" rows="2" placeholder="e.g. 3 findings raised, report filed"></textarea></label></div>
+  <div class="small muted" style="margin-top:6px">${p.repeat&&p.repeat!=='none'?'The next one will be scheduled automatically ('+repLabel(p.repeat).toLowerCase()+').':'This is a one-off program; it will move to Completed.'}</div>
+  <div class="btnrow"><button class="btn primary" id="pdOk">✓ Mark done</button><button class="btn" data-act="close2">Cancel</button></div>`);
+  $('#pdOk').onclick=async()=>{const done=$('#pdDate').value||todayStr();const r={...p,history:[...(p.history||[]),{due:p.date,done,note:$('#pdNote').value.trim()}],updatedAt:Date.now()};
+    if(r.repeat&&r.repeat!=='none'){let d=r.date;const t=todayStr();do{d=nextDate(d,r.repeat,r.anchorDay);}while(d<=t);r.date=d;}else r.status='completed';
+    await dbPut('programs',r);upsert(S.programs,r);closeModal2();closeModal();toast(r.status==='active'?'Done. Next due '+fmtDate(r.date):'Marked completed');render();};}
+
+/* ---------- projects ---------- */
+function projCounts(id){const d=allLiveDocs().filter(x=>x.projectId===id);return {docs:d.length,progs:allLivePrograms().filter(x=>x.projectId===id).length,attn:d.filter(x=>effStatus(x)==='Expired'||isExpiring(x)).length};}
+function projSwitch(force){const ps=liveProjects();
+  showModal(`<div class="mhead"><h2>📁 Projects</h2>${force?'':'<button class="x" data-act="close">✕</button>'}</div>
+  <div class="small muted" style="margin-bottom:10px">${ps.length?'Tap a project to open it. You will only see, and save, that project\'s documents and programs.':'Create your first project. Every document and program you add will be saved under the selected project.'}</div>
+  <div class="list">${ps.map(p=>{const c=projCounts(p.id);return `<div class="projrow ${p.id===S.dev.activeProject?'on':''}" data-act="projPick" data-id="${p.id}"><div style="flex:1;min-width:0"><div class="nm">${esc(projLabel(p))}</div><div class="small muted">${esc([p.client,p.location].filter(Boolean).join(' · '))}${p.client||p.location?' · ':''}${c.docs} doc${c.docs===1?'':'s'} · ${c.progs} program${c.progs===1?'':'s'}${c.attn?` · <span class="warn">${c.attn} need attention</span>`:''}</div></div>${p.id===S.dev.activeProject?'<span class="chip ok">✓ Open</span>':''}<button class="btn sm" data-act="projEdit" data-id="${p.id}">Edit</button></div>`;}).join('')}</div>
+  <div class="btnrow"><button class="btn primary" data-act="projNew">＋ New project</button>${force?`<button class="btn" data-act="${CAT?'catView':'catImport'}">${CAT?'👥 View team catalogue':'📥 Open team catalogue'}</button>`:''}</div>${force?'<div class="small muted" style="margin-top:6px">Only want to see your HSE Coordinator’s team catalogue? Tap “Open team catalogue”; no project needed.</div>':''}`);}
+function projForm(p){const x=p||{};const first=!liveProjects().length;
+  showModal2(`<h3 style="margin-top:0">${p?'Edit project':'New project'}</h3><form id="projF" class="form" autocomplete="off">
+  <label class="full">Project name *<input name="name" required value="${esc(x.name||'')}" placeholder="e.g. EPIC BMS-1"></label>
+  <label>Project code / no.<input name="code" value="${esc(x.code||'')}" placeholder="e.g. BMS-1"></label>
+  <label>Client<input name="client" value="${esc(x.client||'')}" placeholder="e.g. QatarEnergy"></label>
+  <label class="full">Location<input name="location" value="${esc(x.location||'')}" placeholder="e.g. Mesaieed Refinery"></label>
+  <label class="full">Notes<textarea name="notes" rows="2">${esc(x.notes||'')}</textarea></label>
+  <div class="full btnrow"><button type="submit" class="btn primary">Save</button>${p?'<button type="button" class="btn danger" id="pjDel">Delete</button>':''}<button type="button" class="btn" data-act="close2">Cancel</button></div></form>`);
+  const f=$('#projF');f.onsubmit=async ev=>{ev.preventDefault();const g=n=>(f[n].value||'').trim();if(!g('name')){toast('Project name is required');return;}
+    const now=Date.now();const rec=p?{...p}:{id:uid(),createdAt:now};Object.assign(rec,{name:g('name'),code:g('code'),client:g('client'),location:g('location'),notes:f.notes.value.trim(),updatedAt:now});
+    await dbPut('projects',rec);upsert(S.projects,rec);closeModal2();
+    if(!p){await adoptOrphans(rec.id);await selectProject(rec.id);toast('Project created and opened');}else{toast('Project saved');projSwitch(!curProject());render();}};
+  if(p)$('#pjDel').onclick=async()=>{const c=projCounts(p.id);if(c.docs||c.progs){toast(`This project has ${c.docs} documents and ${c.progs} programs. Delete or move them first.`,5000);return;}
+    closeModal2();if(!(await confirmBox(`Delete project <b>${esc(p.name)}</b>?`,'Delete',true)))return;const t={id:p.id,deleted:true,updatedAt:Date.now()};await dbPut('projects',t);upsert(S.projects,t);
+    if(S.dev.activeProject===p.id){S.dev.activeProject=null;await saveDev();}render();projSwitch(!curProject());};}
+async function adoptOrphans(pid){let n=0;const now=Date.now();for(const d of S.docs)if(!d.deleted&&!d.projectId){d.projectId=pid;d.updatedAt=now;await dbPut('docs',d);n++;}
+  for(const p of S.programs)if(!p.deleted&&!p.projectId){p.projectId=pid;p.updatedAt=now;await dbPut('programs',p);n++;}if(n)toast(n+' existing item(s) moved into this project',4000);}
+async function selectProject(id){S.dev.activeProject=id;await saveDev();S.lib.folder=null;S.lib.q='';S.cal.sel=null;closeModal();S.view='dash';render();setTimeout(()=>startupAlerts(true,true),200);}
+
+/* ---------- alerts on open ---------- */
+function startupAlerts(force,quiet){if(!curProject()){projSwitch(true);return;}if(!force&&S.dev.snooze===todayStr())return;
+  const docs=liveDocs().filter(d=>alertOf(d)==='popup');const expired=docs.filter(d=>effStatus(d)==='Expired').sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate));
+  const groups={};alertDaysSorted().forEach(t=>groups[t]=[]);docs.filter(isExpiring).forEach(d=>{const b=bucket(daysUntil(d.expiryDate));if(b!=null)groups[b].push(d);});
+  Object.values(groups).forEach(g=>g.sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate)));
+  const act=livePrograms().filter(p=>p.status==='active');const t=todayStr();
+  const pOver=act.filter(p=>p.date<t);const pDue=act.filter(p=>{const n=daysUntil(p.date);return n>=0&&n<=(p.remindDays??3);}).sort((a,b)=>a.date.localeCompare(b.date));
+  const lastB=Math.max(S.dev.lastFull||0,S.dev.lastQuick||0);const bOld=docs.length>0&&(!lastB||Date.now()-lastB>7*864e5);
+  const anyDocs=expired.length||Object.values(groups).some(g=>g.length);
+  const others=liveProjects().filter(p=>p.id!==S.dev.activeProject).map(p=>({p,n:projCounts(p.id).attn})).filter(x=>x.n);
+  if(!anyDocs&&!pOver.length&&!pDue.length&&!bOld&&!others.length){if(force&&!quiet)toast('No alerts for this project 👍');return;}
+  const sec=(title,cls,items,line)=>items.length?`<div class="alertsec"><div class="hd ${cls}">${title} (${items.length})</div>${items.slice(0,5).map(line).join('')}${items.length>5?`<div class="small muted">+${items.length-5} more</div>`:''}</div>`:'';
+  const dl=d=>{const n=daysUntil(d.expiryDate);return `<div class="alert-line" data-open="${d.id}"><span>${esc(d.docNo?d.docNo+' · ':'')}${esc(d.title)}</span><span class="${n<0?'bad':'warn'}" style="white-space:nowrap">${n<0?(-n)+'d ago':relDays(n)}</span></div>`;};
+  const pl=p=>{const n=daysUntil(p.date);return `<div class="alert-line" data-prog="${p.id}"><span>${esc(p.title)} <span class="muted">(${esc(p.type)})</span></span><span class="${n<0?'bad':'warn'}" style="white-space:nowrap">${n<0?'overdue '+(-n)+'d':relDays(n)}</span></div>`;};
+  let prevT=0;const gs=alertDaysSorted().map(tt=>{const h=sec(`⏰ Expiring within ${tt} day${tt>1?'s':''}`,'warn',groups[tt],dl);prevT=tt;return h;}).join('');
+  showModal(`<div class="mhead"><div><h2>🔔 Alerts for today</h2><div class="small muted">📁 ${esc(projLabel(curProject()))}</div></div><button class="x" data-act="close">✕</button></div>
+  ${sec('✕ Expired documents','bad',expired,dl)}${gs}${sec('📅 Overdue programs','bad',pOver,pl)}${sec('📅 Programs coming up','warn',pDue,pl)}
+  ${bOld?`<div class="alertsec"><div class="hd warn">💾 Backup reminder</div><div class="small">Last backup: ${fmtTs(lastB)}. Take a Full backup. It is saved in your phone's internal storage (Downloads folder).</div></div>`:''}
+  ${others.length?`<div class="alertsec"><div class="hd">📁 Other projects</div>${others.map(x=>`<div class="alert-line" data-act="projPick" data-id="${x.p.id}"><span>${esc(projLabel(x.p))}</span><span class="warn">${x.n} need attention ›</span></div>`).join('')}</div>`:''}
+  <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="snz"> Don't show again today</label>
+  <div class="btnrow"><button class="btn primary" data-act="alertOk">OK</button>${anyDocs?'<button class="btn" data-act="alertExp">View expiring list</button>':''}${bOld?'<button class="btn" data-act="fullBackup">Backup now</button>':''}</div>`);}
+async function alertClose(){const c=$('#snz');if(c&&c.checked){S.dev.snooze=todayStr();await saveDev();}closeModal();}
+
+/* ---------- settings ---------- */
+const useCount=(kind,t)=>kind==='docTypes'?allLiveDocs().filter(d=>d.type===t).length:kind==='departments'?allLiveDocs().filter(d=>d.dept===t).length:allLivePrograms().filter(p=>p.type===t).length;
+function typeEditor(kind){const arr=S.settings[kind];const use=t=>useCount(kind,t);
+  return arr.map((t,i)=>`<div class="typerow"><span>${esc(t)}</span><span class="muted small">${use(t)} in use</span><button class="btn sm" data-act="renType" data-kind="${kind}" data-i="${i}">Rename</button><button class="btn sm danger" data-act="delType" data-kind="${kind}" data-i="${i}">✕</button></div>`).join('')+
+  `<div class="addrow"><input id="add_${kind}" placeholder="Add a new type…"><button class="btn sm primary" data-act="addType" data-kind="${kind}">Add</button></div>`;}
+async function renderSet(){let pers='Unknown';try{pers=(await navigator.storage.persisted())?'Yes ✓':'No (tap Protect)';}catch(e){}
+  main.innerHTML=`<h1>Settings</h1>
+  ${themeHtml()}
+  <div class="grid2" style="margin-top:0">
+  <div class="panel setsec"><h3>💾 Backup & sync (phone ↔ PC)</h3>
+   <div class="small muted">Use <b>Full backup</b> after adding or changing files: it contains all records <b>and</b> files (ZIP). Use <b>Quick backup</b> for record-only changes (small JSON). The backup file is saved in your <b>Downloads</b> folder (phone internal storage). Keep it there as your safety copy. To move data between phone and PC, copy the file across (USB cable, Quick Share or email to yourself), then tap <b>Restore</b> on the other device.</div>
+   <div class="kv" style="margin-top:8px"><div>Last full backup</div><div>${fmtTs(S.dev.lastFull)}</div><div>Last quick backup</div><div>${fmtTs(S.dev.lastQuick)}</div></div>
+   <div class="btnrow"><button class="btn primary" data-act="fullBackup">Full backup (with files)</button><button class="btn" data-act="quickBackup">Quick backup (data only)</button><button class="btn" data-act="restore">Restore…</button></div>
+   <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="bkLockCb" ${S.dev.bkLock?'checked':''}> 🔐 Protect backups with a password <span class="muted">(asked once per session; needed to restore)</span></label></div>
+  <div class="panel setsec"><h3>🔒 PIN lock</h3>
+   <div class="small muted">${S.dev.pinHash?'PIN is <b class="okc">ON</b>. The app asks for it when opened and after 5 minutes in the background.':'PIN is <b>OFF</b>. Set a 4-digit PIN so only you can open the app on this device.'} The PIN is per device and is not included in backups.</div>
+   <div class="btnrow">${S.dev.pinHash?'<button class="btn" data-act="setPin">Change PIN</button><button class="btn danger" data-act="removePin">Turn off PIN</button>':'<button class="btn primary" data-act="setPin">Set PIN</button>'}</div></div>
+  <div class="panel setsec"><h3>📁 Projects</h3><div class="small muted">${liveProjects().length} project(s). Open: <b>${esc(projLabel(curProject()))}</b></div><div class="btnrow"><button class="btn" data-act="projSwitch">Manage / change project</button></div></div>
+  <div class="panel setsec"><h3>📂 Folders (document types)</h3>${typeEditor('docTypes')}</div>
+  <div class="panel setsec"><h3>🏷 Departments (sub-folders)</h3><div class="small muted" style="margin-bottom:4px">Used to sort documents inside each folder (e.g. JHA › Civil). Smart upload detects these from the file and adds new ones automatically.</div>${typeEditor('departments')}</div>
+  <div class="panel setsec"><h3>📅 Program types</h3>${typeEditor('progTypes')}</div>
+  <div class="panel setsec"><h3>🔔 Expiry alerts</h3><div class="small muted">Days before expiry/review date to alert you when the app opens (comma separated).</div>
+   <div class="addrow"><input id="alertDaysIn" value="${esc(alertDaysSorted().slice().reverse().join(', '))}"><button class="btn sm primary" data-act="saveAlertDays">Save</button></div>
+   <div class="btnrow"><button class="btn sm" data-act="showAlerts">Show today's alerts now</button></div></div>
+  <div class="panel setsec"><h3>ℹ️ About & updates</h3><div class="kv"><div>Version</div><div><b>v${APP_VERSION} ${APP_STAGE}</b></div><div>Running from</div><div>${location.protocol==='file:'?'HTML file on this device':swReg?'Installed app (updates automatically)':'Web link'}</div></div>
+   <div class="btnrow"><button class="btn sm" data-act="whatsNew">Version history</button><button class="btn sm" data-act="checkUpd">Check for update</button></div></div>
+  <div class="panel setsec"><h3>👥 Team sharing</h3><div class="small muted">Invite only. Invite your HSE team by email; they sign in, play the games (levels update live on the team map) and open your <b>locked catalogue</b> (list + details of your documents, no files unless you allow). Forwarded files open nothing for anyone else.</div>
+   ${teamPanelHtml()}
+   <div class="btnrow"><button class="btn primary" data-act="catBuild">Create team catalogue</button><button class="btn" data-act="catImport">📥 Open a file</button></div>
+   ${CAT?`<div class="small" style="margin-top:8px">Catalogue on this phone: <b>${CAT.docs.length}</b> documents from <b>${esc(CAT.from||'HSE Coordinator')}</b> (${fmtTs(CAT.created)}). <button class="btn sm danger" data-act="catRemove">Remove</button></div>`:''}</div>
+  <div class="panel setsec"><h3>📊 Export &amp; calendar</h3><div class="small muted">Excel export of all details, the JHA &amp; Risk Register, and reminders in your phone calendar.</div><div class="btnrow"><button class="btn primary" data-act="xlsx">Export to Excel</button><button class="btn" data-act="regOpen">📋 JHA &amp; Risk Register</button><button class="btn" data-act="calIcs">📅 Add to phone calendar</button></div></div>
+  <div class="panel setsec"><h3>🧪 Demo data</h3><div class="small muted">Load sample projects, documents (with revisions, expired and expiring items) and programs so you can try every feature. Remove them any time; your own data is not touched.</div><div class="btnrow">${S.projects.some(p=>p.demo&&!p.deleted)?'<button class="btn danger" data-act="demoRemove">Remove demo data</button>':'<button class="btn" data-act="demoLoad">Load demo data</button>'}</div></div>
+  <div class="panel setsec"><h3>📱 This device</h3><div class="kv"><div>Storage used</div><div id="setStore">…</div><div>Protected from auto-clean</div><div>${pers}</div><div>Projects</div><div>${liveProjects().length}</div><div>Documents (all projects)</div><div>${allLiveDocs().length}</div><div>Programs (all projects)</div><div>${allLivePrograms().length}</div><div>App version</div><div>v${APP_VERSION} ${APP_STAGE}</div></div>
+   <div class="btnrow"><button class="btn sm" data-act="persist">Protect storage</button><button class="btn sm danger" data-act="eraseAll">Erase all data on this device</button></div></div>
+  </div>`;
+  storageText().then(s=>{const el=$('#setStore');if(el)el.textContent=s;});const bl=$('#bkLockCb');if(bl)bl.onchange=async()=>{if(bl.checked&&!lockAvailable()){bl.checked=false;toast('Password protection works in the installed app (your link), not from a file copy.',5000);return;}S.dev.bkLock=bl.checked;S.bkPw=null;await saveDev();toast(bl.checked?'Backups will be password-protected':'Backup password turned off');};setupSetCollapse();}
+const SET_OPEN=new Set();
+function setupSetCollapse(){document.querySelectorAll('.setsec').forEach(p=>{const h=p.querySelector('h3');if(!h)return;const key=h.textContent.replace(/[▸▾]/g,'').trim().slice(0,30);if(S.openSec&&h.textContent.includes(S.openSec)){SET_OPEN.add(key);setTimeout(()=>p.scrollIntoView({block:'start',behavior:'smooth'}),80);}p.classList.toggle('collapsed',!SET_OPEN.has(key));h.classList.add('seth');h.onclick=()=>{p.classList.toggle('collapsed');p.classList.contains('collapsed')?SET_OPEN.delete(key):SET_OPEN.add(key);};});S.openSec='';}
+async function renType(kind,i){const old=S.settings[kind][i];const v=await askText('Rename type',old,'Records using this type will be updated.');if(!v||v===old)return;
+  if(S.settings[kind].includes(v)){toast('That type already exists');return;}S.settings[kind][i]=v;await saveSettings();const now=Date.now();
+  const arr=kind==='progTypes'?S.programs:S.docs,store=kind==='progTypes'?'programs':'docs',fld=kind==='departments'?'dept':'type';for(const r of arr)if(!r.deleted&&r[fld]===old){r[fld]=v;r.updatedAt=now;await dbPut(store,r);}
+  if(kind==='docTypes'&&S.settings.folderAlert[old]){S.settings.folderAlert[v]=S.settings.folderAlert[old];delete S.settings.folderAlert[old];await saveSettings();}
+  if(kind==='departments'&&S.lib.dept===old)S.lib.dept=v;
+  if(kind==='docTypes'&&S.lib.folder===old)S.lib.folder=v;toast('Renamed');render();}
+async function delType(kind,i){const t=S.settings[kind][i];const n=useCount(kind,t);
+  if(n){toast(`${n} record(s) use "${t}". Rename it instead, or change those records first.`,4500);return;}
+  if(kind!=='departments'&&S.settings[kind].length<=1){toast('Keep at least one type');return;}
+  if(!(await confirmBox(`Delete type <b>${esc(t)}</b>?`,'Delete',true)))return;S.settings[kind].splice(i,1);if(kind==='docTypes'&&S.lib.folder===t)S.lib.folder=null;await saveSettings();render();}
+
+/* ---------- PIN ---------- */
+async function hashPin(pin,salt,method){const data=new TextEncoder().encode(salt+':'+pin);
+  if(method!=='f'&&window.crypto&&crypto.subtle){try{const h=await crypto.subtle.digest('SHA-256',data);return 's:'+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){}}
+  let h=0x811c9dc5;for(let r=0;r<2000;r++)for(const b of data){h^=b;h=Math.imul(h,16777619)>>>0;}return 'f:'+h.toString(16);}
+function pinEntry(title){return new Promise(res=>{showModal2(`<h3 style="margin-top:0">${esc(title)}</h3><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 digits" style="font-size:22px;letter-spacing:8px;text-align:center"><div class="btnrow"><button class="btn primary" id="piOk">OK</button><button class="btn" id="piNo">Cancel</button></div>`);
+  const i=$('#pinIn');i.focus();const ok=()=>{const v=i.value;if(!/^\d{4}$/.test(v)){toast('Enter exactly 4 digits');return;}closeModal2();res(v);};$('#piOk').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok();};$('#piNo').onclick=()=>{closeModal2();res(null);};});}
+async function setPin(){const a=await pinEntry('Enter a new 4-digit PIN');if(!a)return;const b=await pinEntry('Confirm the PIN');if(!b)return;if(a!==b){toast('PINs did not match. Try again');return;}
+  const salt=uid();S.dev.pinSalt=salt;S.dev.pinHash=await hashPin(a,salt);await saveDev();toast('PIN set ✓');render();}
+async function removePin(){const a=await pinEntry('Enter current PIN to turn it off');if(!a)return;if(await hashPin(a,S.dev.pinSalt,S.dev.pinHash[0])!==S.dev.pinHash){toast('Wrong PIN');return;}
+  S.dev.pinHash=null;S.dev.pinSalt=null;await saveDev();toast('PIN turned off');render();}
+let pinBuf='',pinFails=0,pinBlockUntil=0;
+function buildKeypad(){$('#keypad').innerHTML=['1','2','3','4','5','6','7','8','9','forgot','0','⌫'].map(k=>k==='forgot'?'<button class="ghost" data-k="forgot">Forgot?</button>':`<button data-k="${k}" class="${k==='⌫'?'ghost':''}" style="${k==='⌫'?'font-size:22px':''}">${k}</button>`).join('');
+  $('#keypad').onclick=e=>{const b=e.target.closest('[data-k]');if(b)pinKey(b.dataset.k);};
+  document.addEventListener('keydown',e=>{if($('#lock').classList.contains('hidden'))return;if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('⌫');});}
+function drawDots(){document.querySelectorAll('#pinDots span').forEach((s,i)=>s.classList.toggle('f',i<pinBuf.length));}
+async function pinKey(k){if(k==='forgot'){forgotPin();return;}if(Date.now()<pinBlockUntil){$('#lockMsg').textContent='Too many tries. Wait '+Math.ceil((pinBlockUntil-Date.now())/1000)+'s';return;}
+  if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);drawDots();return;}if(pinBuf.length>=4)return;pinBuf+=k;drawDots();
+  if(pinBuf.length===4){const ok=(await hashPin(pinBuf,S.dev.pinSalt,S.dev.pinHash[0]))===S.dev.pinHash;
+    if(ok){pinBuf='';pinFails=0;$('#lock').classList.add('hidden');const first=!S.unlocked&&!S.everUnlocked;S.unlocked=true;S.everUnlocked=true;render();if(first)setTimeout(async()=>{if(ROLE!=='owner')return;if(await versionCheck())return;curProject()?startupAlerts():projSwitch(true);},250);}
+    else{pinFails++;const d=$('#pinDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');pinBuf='';setTimeout(drawDots,300);
+      if(pinFails>=5){pinBlockUntil=Date.now()+30000;pinFails=0;$('#lockMsg').textContent='Too many tries. Wait 30s';}else $('#lockMsg').textContent='Wrong PIN, try again';}}}
+function showLock(){S.unlocked=false;closeModal();closeModal2();pinBuf='';drawDots();$('#lockMsg').textContent='Enter your 4-digit PIN';$('#lock').classList.remove('hidden');}
+async function forgotPin(){const v=prompt('Forgot PIN?\n\nThe only way to reset is to ERASE all app data on this device, then Restore from your latest backup (the backup file in your Downloads folder has your records and files).\n\nType ERASE to continue:');
+  if(v==='ERASE')await eraseAll(true);}
+async function eraseAll(skipConfirm){if(!skipConfirm){const v=await askText('Erase ALL data on this device?','', 'This deletes all documents, files and programs on THIS device only. Make sure you have a backup. Type ERASE to confirm.');if(v!=='ERASE')return;}
+  for(const s of ['docs','programs','files','projects','kv'])await dbClear(s);location.reload();}
+
+/* ---------- Excel export ---------- */
+const xesc=v=>String(v??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function colL(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+const XS={none:2,bad:4,warn:6,old:8,ok:10};
+function sheetXml(sh){const nC=sh.cols.length;let rows=`<row r="1">${sh.cols.map((c,i)=>`<c r="${colL(i)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${xesc(c.h)}</t></is></c>`).join('')}</row>`;
+  sh.rows.forEach((r,ri)=>{const n=ri+2,base=XS[r.tone||'none'];rows+=`<row r="${n}">`+r.v.map((v,ci)=>{const ref=colL(ci)+n,t=sh.cols[ci].t;
+      if(v===null||v===undefined||v==='')return `<c r="${ref}" s="${base}"/>`;
+      if(t==='d'){return `<c r="${ref}" s="${base+1}"><v>${dnum(v)+25569}</v></c>`;}
+      if(t==='n'&&typeof v==='number')return `<c r="${ref}" s="${base}"><v>${v}</v></c>`;
+      return `<c r="${ref}" t="inlineStr" s="${base}"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;}).join('')+'</row>';});
+  const last=colL(nC-1)+(sh.rows.length+1);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${sh.cols.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${c.w||14}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${sh.rows.length?`<autoFilter ref="A1:${last}"/>`:''}</worksheet>`;}
+async function buildXlsx(sheets){const z=new JSZip();
+  z.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+  z.file('_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${sheets.map((s,i)=>s.rows.length?`<definedNames></definedNames>`:'').slice(0,0).join('')}</workbook>`);
+  z.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  const fills=['FFFFFFFF','FFFDE7E5','FFFFF1DC','FFECEFF2','FFE5F4EA'];
+  z.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd-mmm-yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B3A5B"/><bgColor indexed="64"/></patternFill></fill>${fills.map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D7DE"/></left><right style="thin"><color rgb="FFD0D7DE"/></right><top style="thin"><color rgb="FFD0D7DE"/></top><bottom style="thin"><color rgb="FFD0D7DE"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>${[3,4,5,6,7].map(f=>`<xf numFmtId="0" fontId="0" fillId="${f}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="164" fontId="0" fillId="${f}" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  sheets.forEach((sh,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,sheetXml(sh)));
+  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});}
+function exportChoice(){const p=curProject();showModal2(`<h3 style="margin-top:0">📊 Export to Excel</h3><div class="small muted">Creates an Excel file with sheets: Summary, Documents (all details, latest revision first), Programs and Completion history. Rows are coloured: red = expired, amber = expiring soon, grey = older revision.</div>
+  <div class="btnrow"><button class="btn primary" data-act="xlsxGo" data-scope="project">This project: ${esc(p?p.code||p.name:'')}</button><button class="btn" data-act="xlsxGo" data-scope="all">All projects</button><button class="btn" data-act="close2">Cancel</button></div>`);}
+async function exportXlsx(scope){closeModal2();if(typeof JSZip==='undefined'){toast('Export library missing');return;}
+  const projs=scope==='all'?liveProjects():[curProject()].filter(Boolean);const pids=new Set(projs.map(p=>p.id));const pname=id=>{const p=S.projects.find(x=>x.id===id);return p?(p.code||p.name):'';};
+  const docs=allLiveDocs().filter(d=>pids.has(d.projectId));const progs=allLivePrograms().filter(p=>pids.has(p.projectId));
+  const famSize={};docs.forEach(d=>famSize[famOf(d)]=(famSize[famOf(d)]||0)+1);
+  const ordered=[];const types=[...S.settings.docTypes];docs.forEach(d=>{if(!types.includes(d.type))types.push(d.type);});
+  projs.forEach(p=>types.forEach(t=>{const g={};docs.filter(d=>d.projectId===p.id&&d.type===t).forEach(d=>(g[famOf(d)]=g[famOf(d)]||[]).push(d));
+    Object.values(g).map(a=>a.sort(cmpDoc).reverse()).sort((a,b)=>(a[0].docNo||a[0].title||'').localeCompare(b[0].docNo||b[0].title||'',undefined,{numeric:true})).forEach(a=>ordered.push(...a));}));
+  const dRows=ordered.map(d=>{const e=effStatus(d);const n=d.expiryDate?daysUntil(d.expiryDate):null;const exp=isExpiring(d);const latest=e!=='Superseded'||famSize[famOf(d)]===1;
+    const revSt=famSize[famOf(d)]>1?(e==='Superseded'?'Older revision':'Latest'):'Only revision';
+    return {tone:e==='Superseded'?'old':e==='Expired'?'bad':exp?'warn':'none',v:[pname(d.projectId),d.type,d.docNo||'',d.title||'',d.rev||'',revSt,e,exp?'Expiring soon':e==='Expired'?'Expired':'',d.issueDate||'',d.expiryDate||'',n===null||e==='Superseded'?'':n,d.fileName||'',d.fileName?(d.fileName.split('.').pop()||'').toUpperCase():'',d.fileSize?Math.round(d.fileSize/1024):'',d.notes||'',fmtTs(d.updatedAt)]};});
+  const t=todayStr();
+  const pRows=progs.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(p=>{const over=p.status==='active'&&p.date<t;const h=p.history||[];const last=h.length?h[h.length-1].done:'';
+    return {tone:over?'bad':p.status!=='active'?'ok':(daysUntil(p.date)<=(p.remindDays??3)?'warn':'none'),v:[pname(p.projectId),p.title,p.type,p.status==='active'?p.date:'',p.time||'',p.location||'',repLabel(p.repeat),p.remindDays??'',p.status!=='active'?'Completed':over?'Overdue':'Active',h.length,last,p.notes||'']};});
+  const hRows=[];progs.forEach(p=>(p.history||[]).forEach(h=>hRows.push({tone:'none',v:[pname(p.projectId),p.title,p.type,h.due,h.done,h.note||'']})));hRows.sort((a,b)=>String(b.v[4]).localeCompare(String(a.v[4])));
+  const sRows=projs.map(p=>{const ds=docs.filter(d=>d.projectId===p.id);const c=k=>ds.filter(d=>effStatus(d)===k).length;const ps=progs.filter(x=>x.projectId===p.id);
+    return {tone:'none',v:[p.code||'',p.name,p.client||'',p.location||'',ds.length-c('Superseded'),c('Current'),c('Under review'),ds.filter(isExpiring).length,c('Expired'),c('Superseded'),ps.filter(x=>x.status==='active').length,ps.filter(x=>x.status==='active'&&x.date<t).length]};});
+  sRows.push({tone:'none',v:['Exported',fmtTs(Date.now()),'Mini HSE Library v'+APP_VERSION,'','','','','','','','','']});
+  const sheets=[
+   {name:'Summary',cols:[{h:'Project code',w:14},{h:'Project name',w:28},{h:'Client',w:16},{h:'Location',w:20},{h:'Active docs',w:11,t:'n'},{h:'Current',w:10,t:'n'},{h:'Under review',w:12,t:'n'},{h:`Expiring ≤${maxAlert()}d`,w:13,t:'n'},{h:'Expired',w:10,t:'n'},{h:'Superseded',w:12,t:'n'},{h:'Active programs',w:14,t:'n'},{h:'Overdue programs',w:15,t:'n'}],rows:sRows},
+   {name:'Documents',cols:[{h:'Project',w:13},{h:'Folder',w:18},{h:'Doc No.',w:22},{h:'Title',w:38},{h:'Rev',w:7},{h:'Revision',w:15},{h:'Status',w:13},{h:'Alert',w:14},{h:'Issue date',w:13,t:'d'},{h:'Expiry / review date',w:15,t:'d'},{h:'Days left',w:10,t:'n'},{h:'File name',w:34},{h:'File type',w:9},{h:'File size (KB)',w:12,t:'n'},{h:'Notes',w:36},{h:'Last updated',w:17}],rows:dRows},
+   {name:'Programs',cols:[{h:'Project',w:13},{h:'Program',w:36},{h:'Type',w:14},{h:'Next due',w:13,t:'d'},{h:'Time',w:8},{h:'Location',w:18},{h:'Repeats',w:15},{h:'Remind days before',w:12,t:'n'},{h:'Status',w:12},{h:'Times completed',w:12,t:'n'},{h:'Last done',w:13,t:'d'},{h:'Notes',w:36}],rows:pRows},
+   {name:'Completion history',cols:[{h:'Project',w:13},{h:'Program',w:36},{h:'Type',w:14},{h:'Due date',w:13,t:'d'},{h:'Done on',w:13,t:'d'},{h:'Note',w:44}],rows:hRows}];
+  try{const blob=await buildXlsx(sheets);const nm=`MiniHSE_${scope==='all'?'AllProjects':(pname(S.dev.activeProject)||'Project').replace(/[^A-Za-z0-9-]+/g,'_')}_${stamp()}.xlsx`;
+    const f=new File([blob],nm,{type:blob.type});pendingBackup=f;let cs=false;try{cs=!!(navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){}
+    showModal2(`<h3 style="margin-top:0">✅ Excel file ready</h3><div><b>${esc(nm)}</b></div><div class="small muted">${dRows.length} document rows · ${pRows.length} programs · ${fmtSize(blob.size)}</div><div class="btnrow"><button class="btn primary" data-act="bkDl">⬇ ${IS_MOBILE?'Save to phone':'Save file'}</button>${cs?'<button class="btn" data-act="bkShare">↗ Send…</button>':''}<button class="btn" data-act="close2">Close</button></div>`);}
+  catch(e){console.error(e);toast('Export failed: '+e.message,6000);}}
+
+/* ---------- demo data ---------- */
+function makePdf(lines){const pe=t=>String(t).replace(/[^\x20-\x7E]/g,'-').replace(/[\\()]/g,'\\$&');let c=`BT /F1 20 Tf 50 780 Td (${pe(lines[0])}) Tj ET`;lines.slice(1).forEach((l,i)=>c+=` BT /F1 12 Tf 50 ${745-i*20} Td (${pe(l)}) Tj ET`);
+  const o=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',`<< /Length ${c.length} >>\nstream\n${c}\nendstream`,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let p='%PDF-1.4\n';const off=[];o.forEach((x,i)=>{off.push(p.length);p+=`${i+1} 0 obj\n${x}\nendobj\n`;});const xr=p.length;
+  p+=`xref\n0 ${o.length+1}\n0000000000 65535 f \n`+off.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${o.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;return new Blob([p],{type:'application/pdf'});}
+async function loadDemo(silent){const t=todayStr(),D=n=>addDays(t,n);const now=Date.now();let k=0;
+  const mkP=async(name,code,loc)=>{const p={id:uid(),name,code,client:'QatarEnergy',location:loc,notes:'Sample data for review. Remove from Settings › Demo data.',demo:true,createdAt:now,updatedAt:now};await dbPut('projects',p);upsert(S.projects,p);return p;};
+  const p1=await mkP('EPIC BMS-1 (DEMO)','DEMO-BMS1','Mesaieed Refinery'),p2=await mkP('Tank Farm Upgrade (DEMO)','DEMO-TFU','Ras Laffan');
+  const DS=['All workers shall attend the toolbox talk before starting the activity.','A valid permit shall be displayed at the work site at all times.','The fire watch shall remain at the location for 30 minutes after hot work is completed.','Full body harness shall be worn when working above 1.8 m.','The excavation shall be barricaded and inspected by the supervisor every day.','Gas testing shall be carried out before entry and repeated every 2 hours.','Only competent riggers shall attach loads to the crane.','The standby man shall remain outside the confined space and keep contact with the entrants.','Drivers shall take a 30 minute break after 4 hours of driving.','Spill kits shall be available at every refuelling point.','Lifting gear shall carry a valid inspection colour code before use.','Emergency assembly points shall be kept clear and marked with signage.'];
+  const doc=async(p,type,docNo,title,rev,issue,expiry,status,notes,dept)=>{const fid=uid(),id=uid();const fname=`${docNo} Rev ${rev} ${title}.pdf`;const sn=[DS[k%DS.length],DS[(k+3)%DS.length],DS[(k+7)%DS.length]];const blob=makePdf([title,`${docNo}   Revision ${rev}`,`Issue date: ${issue?fmtDate(D(issue)):'-'}`,'SAMPLE DOCUMENT - Mini HSE Library demo',...sn]);
+    await dbPut('files',{id:fid,blob,name:fname,type:'application/pdf',size:blob.size});
+    const r={id,family:id,projectId:p.id,type,docNo,title,rev:String(rev),status:status||'Current',issueDate:issue!=null?D(issue):'',expiryDate:expiry!=null?D(expiry):'',notes:notes||'',dept:dept||'',alert:'',text:title+'. '+sn.join('\n'),fileId:fid,fileName:fname,fileType:'application/pdf',fileSize:blob.size,demo:true,createdAt:now+(k++),updatedAt:now+k};
+    await dbPut('docs',r);S.docs.push(r);await autoLink(r);};
+  const L=[
+   ['Procedure','DOPET-HSE-PRO-001','Emergency Response Procedure','0',-420,-55],['Procedure','DOPET-HSE-PRO-001','Emergency Response Procedure','1',-60,305,'','Rev 1 issued after drill lessons learned'],
+   ['Procedure','DOPET-HSE-PRO-005','Lifting Operations Procedure','2',-345,20],['Procedure','DOPET-HSE-PRO-008','Permit to Work Procedure','3',-375,-10,'','Review overdue - send to HSE Manager'],
+   ['Procedure','DOPET-HSE-PRO-010','Working at Height Procedure','1',-200,90,'Under review','Comments from client pending'],
+   ['JHA','DOPET-JHA-CIV-012','Excavation Works JHA','0',-120,-30,'','','Civil'],['JHA','DOPET-JHA-CIV-012','Excavation Works JHA','1',-30,5,'','','Civil'],
+   ['JHA','DOPET-JHA-CIV-014','Concrete Pouring JHA','0',-40,140,'','','Civil'],['JHA','DOPET-JHA-MEC-015','Hot Work JHA','0',-15,45,'','','Mechanical'],
+   ['JHA','DOPET-JHA-MEC-016','Pump Alignment JHA','1',-70,95,'','','Mechanical'],['JHA','DOPET-JHA-MEC-018','Confined Space Entry JHA','2',-90,-2,'','','Mechanical'],
+   ['JHA','DOPET-JHA-ELE-020','Cable Pulling JHA','0',-50,25,'','','Electrical'],['JHA','DOPET-JHA-ELE-021','Energisation & LOTO JHA','1',-35,160,'','','Electrical'],
+   ['JHA','DOPET-JHA-SCF-030','Scaffold Erection JHA','0',-200,-60,'','','Scaffolding'],['JHA','DOPET-JHA-SCF-030','Scaffold Erection JHA','1',-60,250,'','','Scaffolding'],
+   ['JHA','DOPET-JHA-LFT-040','Crane Lifting Operation JHA','2',-25,13,'','','Lifting & Rigging'],
+   ['Risk Assessment','DOPET-RA-003','Hydrotest Risk Assessment','1',-180,1],['Risk Assessment','DOPET-RA-007','Scaffolding Risk Assessment','0',-60,120],
+   ['Checklist','DOPET-CL-002','Scaffold Inspection Checklist','1',-100,200],['Checklist','DOPET-CL-004','Fire Extinguisher Inspection Checklist','0',-250,null],
+   ['Form','DOPET-FRM-010','Incident Report Form','2',-300,null],['Form','DOPET-FRM-011','Near Miss Report Form','A',-200,null,'','Draft for comments'],['Form','DOPET-FRM-011','Near Miss Report Form','0',-150,null],
+   ['Monthly Report','DOPET-MR-2026-09','Monthly HSE Report - September 2026','0',-58,null],['Monthly Report','DOPET-MR-2026-10','Monthly HSE Report - October 2026','0',-28,null],
+   ['Project Document','DOPET-HSE-PLN-001','Project HSE Plan','0',-500,-140],['Project Document','DOPET-HSE-PLN-001','Project HSE Plan','1',-260,-20],['Project Document','DOPET-HSE-PLN-001','Project HSE Plan','2',-25,340],
+   ['Project Document','DOPET-ERP-001','Emergency Response Plan','1',-337,28]];
+  if(!S.settings.folderAlert)S.settings.folderAlert={...DEF_SETTINGS.folderAlert};
+  for(const x of L)await doc(p1,...x);
+  await doc(p2,'Procedure','TFU-HSE-PRO-001','Tank Cleaning Procedure','0',-40,6);await doc(p2,'JHA','TFU-JHA-003','Tank Entry JHA','1',-20,-4);
+  const prog=async(p,title,type,date,repeat,remind,loc,history)=>{const r={id:uid(),projectId:p.id,title,type,date:D(date),time:'',location:loc||'',repeat,remindDays:remind,notes:'',status:'active',history:history||[],anchorDay:ymd(D(date))[2],demo:true,createdAt:now,updatedAt:now};await dbPut('programs',r);upsert(S.programs,r);};
+  await prog(p1,'Weekly HSE site inspection','Inspection',2,'weekly',1,'Main site',[{due:D(-12),done:D(-12),note:'4 observations raised'},{due:D(-5),done:D(-5),note:'All closed'}]);
+  await prog(p1,'Monthly HSE audit','Audit',12,'monthly',5,'Site & camp',[{due:D(-18),done:D(-17),note:'2 minor NCRs'}]);
+  await prog(p1,'Quarterly emergency evacuation drill','Drill',-3,'quarterly',7,'Muster point A');
+  await prog(p1,'Working at height refresher training','Training',6,'none',3,'Training room');
+  await prog(p1,'Monthly HSE meeting','Meeting',9,'monthly',2,'Site office');
+  await prog(p1,'Fire extinguisher monthly inspection','Inspection',1,'monthly',2,'All areas');
+  await prog(p2,'Tank farm weekly inspection','Inspection',3,'weekly',1,'Tank farm');
+  S.dev.activeProject=p1.id;await saveDev();if(!silent)toast('Demo data loaded');}
+async function removeDemo(){if(!(await confirmBox('Remove all demo projects, documents and programs from this device? Your own data is not touched.','Remove demo',true)))return;
+  for(const d of S.docs.filter(x=>x.demo)){if(d.fileId)await dbDel('files',d.fileId);await dbDel('docs',d.id);}for(const p of S.programs.filter(x=>x.demo))await dbDel('programs',p.id);for(const p of S.projects.filter(x=>x.demo))await dbDel('projects',p.id);
+  S.docs=S.docs.filter(x=>!x.demo);S.programs=S.programs.filter(x=>!x.demo);S.projects=S.projects.filter(x=>!x.demo);
+  if(!curProject()){const f=liveProjects()[0];S.dev.activeProject=f?f.id:null;await saveDev();}toast('Demo data removed');render();if(!curProject())projSwitch(true);}
+
+/* ---------- backup & restore ---------- */
+function buildData(kind){return {app:'MiniHSELibrary',appVersion:APP_VERSION,kind,exportedAt:new Date().toISOString(),projects:S.projects,docs:S.docs,programs:S.programs,settings:{docTypes:S.settings.docTypes,progTypes:S.settings.progTypes,alertDays:S.settings.alertDays,departments:S.settings.departments,folderAlert:S.settings.folderAlert,updatedAt:S.settings.updatedAt||0}};}
+const PART_MAX=150*1048576;
+async function fullBackup(){if(typeof JSZip==='undefined'){toast('Backup library missing');return;}closeModal();
+  const ids=[...new Set(allLiveDocs().map(d=>d.fileId).filter(Boolean))];const sz={};allLiveDocs().forEach(d=>{if(d.fileId)sz[d.fileId]=d.fileSize||0;});
+  const parts=[];let cur=[],tot=0;for(const id of ids){const v=sz[id]||0;if(cur.length&&tot+v>PART_MAX){parts.push({ids:cur,size:tot});cur=[];tot=0;}cur.push(id);tot+=v;}parts.push({ids:cur,size:tot});
+  const pw=await backupPassword();if(pw===null)return;S.bk={parts,st:stamp(),data:JSON.stringify(buildData('full')),done:{},pw};
+  if(parts.length===1){progressBox('Creating full backup…');try{const blob=await makePart(0);setProgress(99,pw?'Locking with password…':'');const L=await maybeLock(blob,partName(0),pw);S.dev.lastFull=Date.now();await saveDev();offerBackup(L.blob,L.name,pw?'application/octet-stream':'application/zip',ids.length);}catch(e){console.error(e);closeModal2();toast('Backup failed: '+e.message,6000);}return;}
+  S.dev.lastFull=Date.now();await saveDev();showParts();}
+const partName=i=>S.bk.parts.length>1?`MiniHSE_FULL_${S.bk.st}_part${i+1}of${S.bk.parts.length}.zip`:`MiniHSE_FULL_${S.bk.st}.zip`;
+function showParts(){const B=S.bk;showModal(`<div class="mhead"><h2>💾 Full backup in ${B.parts.length} parts</h2><button class="x" data-act="close">✕</button></div>
+  <div class="small">Your library is large, so the backup is split into parts of up to ~150 MB (safer for the phone). Save <b>every part</b>; they go to your Downloads folder. To restore, select <b>all parts together</b> in Settings › Restore.</div>
+  <div class="list" style="margin-top:10px">${B.parts.map((p,i)=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>Part ${i+1} of ${B.parts.length}</b><br><span class="small muted">${p.ids.length} files · ~${fmtSize(p.size)}</span></span>${B.done[i]?'<span class="chip ok">✓ Saved</span> ':''}<button class="btn ${B.done[i]?'':'primary'}" data-act="bkPart" data-i="${i}">⬇ Save part ${i+1}</button></div>`).join('')}</div>
+  <div class="btnrow"><button class="btn" data-act="close">Done</button></div>`);}
+async function makePart(i){const B=S.bk,P=B.parts[i];const zip=new JSZip();zip.file('data.json',B.data);zip.file('part.json',JSON.stringify({part:i+1,of:B.parts.length,stamp:B.st}));let k=0;
+  for(const id of P.ids){const r=await dbGet('files',id);if(r)zip.file('files/'+id,r.blob,{binary:true});k++;setProgress(k/Math.max(1,P.ids.length)*30,`Collecting files ${k}/${P.ids.length}`);}
+  return zip.generateAsync({type:'blob',compression:'STORE',mimeType:'application/zip'},m=>setProgress(30+m.percent*0.7,'Packing… '+Math.round(m.percent)+'%'));}
+async function savePart(i){progressBox(`Creating part ${i+1} of ${S.bk.parts.length}…`);try{const b0=await makePart(i);const L=await maybeLock(b0,partName(i),S.bk.pw);closeModal2();downloadBlob(L.blob,L.name);S.bk.done[i]=true;showParts();toast(`Part ${i+1} saved to Downloads`);}catch(e){console.error(e);closeModal2();toast('Backup failed: '+e.message,6000);}}
+async function quickBackup(){closeModal();const pw=await backupPassword();if(pw===null)return;const blob=new Blob([JSON.stringify(buildData('quick'))],{type:'application/json'});const L=await maybeLock(blob,`MiniHSE_QUICK_${stamp()}.json`,pw);S.dev.lastQuick=Date.now();await saveDev();offerBackup(L.blob,L.name,pw?'application/octet-stream':'application/json',0);}
+let pendingBackup=null;
+function offerBackup(blob,name,type,nFiles){const f=new File([blob],name,{type});pendingBackup=f;let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){}
+  showModal2(`<h3 style="margin-top:0">✅ Backup ready</h3><div><b>${esc(name)}</b></div><div class="small muted">${fmtSize(blob.size)} · ${liveProjects().length} project(s) · ${allLiveDocs().length} documents · ${allLivePrograms().length} programs${nFiles?' · '+nFiles+' files':''}</div>
+  <p class="small">Tap <b>Save to phone</b>. The file goes to your <b>Downloads</b> folder (internal storage, see the <b>My Files</b> app › Downloads). Keep it as your safety copy: if the app's data is ever cleared, <b>Restore</b> from this file.</p>
+  <p class="small muted">${IS_MOBILE?'To copy it to your PC: USB cable, Quick Share, or email it to yourself.':'To move it to your phone: USB cable (copy into the phone\'s Download folder), Quick Share, or email it to yourself. Then on the phone: Settings › Restore.'}</p>
+  <div class="btnrow"><button class="btn primary" data-act="bkDl">⬇ ${IS_MOBILE?'Save to phone':'Save file'}</button>${canShare?'<button class="btn" data-act="bkShare">↗ Send (Quick Share / email)…</button>':''}<button class="btn" data-act="close2">Close</button></div>`);render();}
+function startRestore(){const i=$('#restoreInput');i.value='';i.click();}
+$('#restoreInput').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;const file=files;if(files.length===1){const h=new Uint8Array(await files[0].slice(0,5).arrayBuffer());if(new TextDecoder().decode(h)==='MHSL1'){openInvite(files[0]);return;}const z=await isCatalogZip(files[0]);if(z){toast('This is an old unlocked catalogue. Create a new locked one in Settings › Team sharing.',6000);return;}}
+  showModal2(`<h3 style="margin-top:0">Restore from backup</h3><div class="small">${files.map(f=>`<b>${esc(f.name)}</b> · ${fmtSize(f.size)}`).join('<br>')}</div>${files.length===1&&/part1of(\d+)/.test(files[0].name)?'<p class="small warn">This is part 1 of a multi-part backup. You can restore the other parts afterwards, or cancel and select all parts together.</p>':''}
+  <p class="small"><b>Merge (recommended):</b> adds new items and updates items that are newer in the backup. Newer changes on this device are kept.</p>
+  <p class="small"><b>Replace all:</b> wipes this device's library and makes it an exact copy of the backup.</p>
+  <div class="btnrow"><button class="btn primary" id="rsMerge">Merge</button><button class="btn danger" id="rsRep">Replace all</button><button class="btn" data-act="close2">Cancel</button></div>`);
+  $('#rsMerge').onclick=()=>doRestore(files,'merge');$('#rsRep').onclick=async()=>{closeModal2();if(await confirmBox('Replace ALL data on this device with the backup?','Replace all',true))doRestore(files,'replace');};};
+async function doRestore(files,mode){let pw='';const locked=[];for(const f of files)locked.push(await isLockedFile(f));if(locked.some(x=>x)){if(!lockAvailable()){toast('This backup is password-protected. Open it in the installed app (from your link).',6000);return;}pw=await askPassword('Backup password',false,'This backup is password-protected.');if(!pw)return;}
+  progressBox('Restoring…');const agg={add:0,upd:0,nf:0,padd:0,kind:''};
+  try{for(let fi=0;fi<files.length;fi++){let f=files[fi];if(locked[fi]){setProgress(3,`File ${fi+1}/${files.length}: unlocking…`);f=await unlockFile(f,pw);}await restoreOne(f,fi===0?mode:'merge',agg,fi,files.length);}
+    await cleanupOrphans();requestPersist();setProgress(100);
+    let missing=0;for(const d of allLiveDocs())if(d.fileId&&!(await dbCount('files',d.fileId)))missing++;
+    showModal2(`<h3 style="margin-top:0">✅ Restore complete</h3><div class="kv"><div>Backup files</div><div>${files.length}</div><div>New documents</div><div>${agg.add}</div><div>Updated documents</div><div>${agg.upd}</div><div>Files restored</div><div>${agg.nf}</div><div>Programs added/updated</div><div>${agg.padd}</div></div>
+    ${missing?`<p class="warn small">${missing} document file(s) are not on this device yet${agg.kind==='quick'?' (a Quick backup has no files)':''}. Restore the Full backup${S.lastPartsOf?' parts':''} to get them.</p>`:''}<div class="btnrow"><button class="btn primary" data-act="close2">OK</button></div>`);render();}
+  catch(e){console.error(e);closeModal2();toast('Restore failed: '+e.message,6000);render();}}
+async function restoreOne(file,mode,agg,fi,fn){const pre=fn>1?`File ${fi+1}/${fn}: `:'';
+  {let data,zip=null;
+    if(/\.zip$/i.test(file.name)||/zip/.test(file.type)){if(typeof JSZip==='undefined')throw new Error('Backup library missing');setProgress(5,pre+'Reading backup file…');zip=await JSZip.loadAsync(file);const j=zip.file('data.json');if(!j)throw new Error('This ZIP is not a Mini HSE Library backup');data=JSON.parse(await j.async('string'));}
+    else data=JSON.parse(await file.text());
+    if(!data||data.app!=='MiniHSELibrary')throw new Error('This file is not a Mini HSE Library backup');
+    if(mode==='replace'){for(const s of ['docs','programs','files','projects'])await dbClear(s);S.docs=[];S.programs=[];S.projects=[];S.dev.activeProject=null;}
+    agg.kind=data.kind;const L=new Map(S.docs.map(d=>[d.id,d]));let add=0,upd=0,nf=0;const inc=data.docs||[];let i=0;
+    for(const d of inc){i++;const l=L.get(d.id);if(!l||(d.updatedAt||0)>(l.updatedAt||0)){if(l&&l.fileId&&l.fileId!==d.fileId)await dbDel('files',l.fileId);await dbPut('docs',d);L.set(d.id,d);l?upd++:add++;}
+      const c=L.get(d.id);if(!c.deleted&&c.fileId&&!(await dbCount('files',c.fileId))){const zf=zip&&zip.file('files/'+c.fileId);if(zf){const b=await zf.async('blob');await dbPut('files',{id:c.fileId,blob:new Blob([b],{type:c.fileType||''}),name:c.fileName,type:c.fileType,size:b.size});nf++;}}
+      setProgress(10+i/Math.max(1,inc.length)*80,`${pre}Restoring documents ${i}/${inc.length}`);}
+    agg.add+=add;agg.upd+=upd;agg.nf+=nf;
+    S.docs=[...L.values()];
+    const PJ=new Map(S.projects.map(p=>[p.id,p]));for(const p of data.projects||[]){const l=PJ.get(p.id);if(!l||(p.updatedAt||0)>(l.updatedAt||0)){await dbPut('projects',p);PJ.set(p.id,p);}}S.projects=[...PJ.values()];
+    const P=new Map(S.programs.map(p=>[p.id,p]));let padd=0;for(const p of data.programs||[]){const l=P.get(p.id);if(!l||(p.updatedAt||0)>(l.updatedAt||0)){await dbPut('programs',p);P.set(p.id,p);padd++;}}S.programs=[...P.values()];agg.padd+=padd;
+    const st=data.settings||{};const uni=(a,b)=>{const r=[...(a||[])];(b||[]).forEach(x=>{if(!r.includes(x))r.push(x);});return r;};
+    S.settings.docTypes=uni(S.settings.docTypes,st.docTypes);S.settings.departments=uni(S.settings.departments,st.departments);S.settings.folderAlert=Object.assign({},st.folderAlert||{},S.settings.folderAlert||{});if((st.updatedAt||0)>(S.settings.updatedAt||0)&&st.folderAlert)Object.assign(S.settings.folderAlert,st.folderAlert);S.settings.progTypes=uni(S.settings.progTypes,st.progTypes);if((st.updatedAt||0)>(S.settings.updatedAt||0)&&st.alertDays)S.settings.alertDays=st.alertDays;
+    allLiveDocs().forEach(d=>{if(d.type&&!S.settings.docTypes.includes(d.type))S.settings.docTypes.push(d.type);});await saveSettings();
+    if(!curProject()){const f=liveProjects()[0];S.dev.activeProject=f?f.id:null;await saveDev();}
+    if(curProject())await adoptOrphans(S.dev.activeProject);
+  }}
+async function cleanupOrphans(){const ref=new Set(S.docs.filter(d=>!d.deleted&&d.fileId).map(d=>d.fileId));for(const k of await dbKeys('files'))if(!ref.has(k))await dbDel('files',k);}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]');
+  if(a){e.stopPropagation();const act=a.dataset.act,id=a.dataset.id;
+    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
+    switch(act){
+      case 'updLater':{const u=$('#updBar');if(u)u.remove();setTimeout(showUpdateBanner,10*60e3);break;}
+      case 'appGo':appGo(a.dataset.a);break;
+      case 'nav':if(a.dataset.v==='lib'&&S.view==='lib'){S.lib.folder=null;S.lib.q='';}go(a.dataset.v);break;
+      case 'openDept':e.preventDefault();S.lib.dept=a.dataset.d||null;S.lib.limit=0;render();break;
+      case 'libMore':S.lib.limit=(S.lib.limit||100)+100;drawLib();break;
+      case 'revSave':saveReview();break;
+      case 'catBuild':catBuilder();break;case 'catView':closeModal();S.lib.folder='__cat';S.view='lib';render();break;case 'catImport':$('#catIn').click();break;case 'catRemove':removeCatalog();break;
+      case 'catType':S.lib.catType=a.dataset.t;renderCatalog();break;case 'catDet':catDetail(id);break;case 'catOpen':catOpen(id);break;case 'catReq':catRequest(id);break;case 'catSave':catSave(id);break;
+      case 'catShare':catShare(id);break;
+      case 'toggleTeamDl':{const d={...D(),teamDl:!D().teamDl,updatedAt:Date.now()};await dbPut('docs',d);upsert(S.docs,d);toast(d.teamDl?'Team can download this file when you share a catalogue':'File will be “on request” in team catalogues');openDoc(d.id);break;}
+      case 'revDupAll':{const v=a.dataset.v;REV.forEach(it=>{if(it.dup)it.action=(v==='replace'&&it.dup.batch)?'skip':v;});showReview(REV);break;}
+      case 'ftOpen':fileOpen(D(),+a.dataset.p||0);break;
+      case 'calIcs':calChoice();break;case 'icsGo':icsGo();break;case 'progIcs':progIcs(id);break;
+      case 'regOpen':registerChoice(a.dataset.f);break;case 'regGo':registerGo();break;
+      case 'scanStart':startScan();break;case 'scanCam':$('#camIn').click();break;case 'scanPick':$('#picIn').click();break;
+      case 'scanClose':if(S.scan){S.scan.pages.forEach(p=>URL.revokeObjectURL(p.url));S.scan=null;}closeModal();break;
+      case 'scanDel':{const i=+a.dataset.i;URL.revokeObjectURL(S.scan.pages[i].url);S.scan.pages.splice(i,1);drawScan();break;}
+      case 'scanRot':{const i=+a.dataset.i;S.scan.pages[i]=await rotatePage(S.scan.pages[i]);drawScan();break;}
+      case 'scanSave':saveScan();break;
+      case 'pickDir':{const di=$('#dirIn');if(di)di.click();break;}
+      case 'whatsNew':whatsNew(true);break;
+      case 'checkUpd':checkUpdate();break;
+      case 'doUpdate':(async()=>{const v=await serverVersion();if(v&&v!==APP_VERSION)return hardRefresh();location.reload();})();break;
+      case 'openFolder':S.lib.dept=null;S.lib.limit=0;S.lib.folder=a.dataset.f;S.lib.q='';S.lib.status='grouped';window.scrollTo(0,0);render();break;
+      case 'libBack':S.lib.dept=null;S.lib.folder=null;S.lib.q='';render();break;
+      case 'newFolder':{const v=await askText('New folder','','e.g. Permits, Equipment Certificates, Training Certificates, MSDS');if(!v)break;if(!S.settings.docTypes.includes(v)){S.settings.docTypes.push(v);await saveSettings();}S.lib.folder=v;S.lib.q='';render();toast('Folder created');break;}
+      case 'projSwitch':projSwitch(false);break;case 'projNew':projForm(null);break;
+      case 'projEdit':projForm(S.projects.find(x=>x.id===id));break;
+      case 'projPick':selectProject(id);break;
+      case 'close':closeModal();break;case 'close2':closeModal2();break;
+      case 'newDoc':docForm(null,'new');break;
+      case 'editDoc':docForm(D(),'edit');break;case 'newRev':docForm(D(),'rev');break;
+      case 'toggleReview':{const d={...D()};d.status=d.status==='Under review'?'Current':'Under review';d.updatedAt=Date.now();await dbPut('docs',d);upsert(S.docs,d);toast('Marked '+d.status.toLowerCase());openDoc(d.id);render();break;}
+      case 'fileOpen':fileOpen(D());break;case 'fileDl':{const f=await getFile(D());if(f)downloadBlob(f,f.name);break;}
+      case 'fileShare':shareFile(D());break;case 'shareDetails':shareDetails(D());break;
+      case 'removeFile':{const d={...D()};if(!(await confirmBox(`Remove the file from this superseded revision to save space? The record stays.`,'Remove file',true)))break;await dbDel('files',d.fileId);Object.assign(d,{fileId:null,fileName:null,fileType:null,fileSize:0,updatedAt:Date.now()});await dbPut('docs',d);upsert(S.docs,d);openDoc(d.id);render();break;}
+      case 'delDoc':delDoc(D());break;
+      case 'goTrk':if(a.dataset.tab==='all'){S.lib.status='grouped';S.lib.folder='__all';S.lib.q='';go('lib');}else{S.trk=a.dataset.tab;go('trk');}break;
+      case 'trkTab':S.trk=a.dataset.tab;render();break;
+      case 'calNav':{const c=S.cal;c.m+=+a.dataset.n;if(c.m<1){c.m=12;c.y--;}if(c.m>12){c.m=1;c.y++;}c.sel=null;render();break;}
+      case 'calToday':{const t=ymd(todayStr());S.cal.y=t[0];S.cal.m=t[1];S.cal.sel=todayStr();render();break;}
+      case 'calSel':S.cal.sel=a.dataset.d;render();break;
+      case 'newProg':progForm(null,a.dataset.d);break;
+      case 'progDone':progDone(P());break;
+      case 'progReopen':{const p={...P(),status:'active',updatedAt:Date.now()};await dbPut('programs',p);upsert(S.programs,p);closeModal();render();toast('Reopened. Set the next due date');progForm(p);break;}
+      case 'delProg':{const p=P();if(!(await confirmBox(`Delete program <b>${esc(p.title)}</b> and its history?`,'Delete',true)))break;const t={id:p.id,deleted:true,updatedAt:Date.now()};await dbPut('programs',t);upsert(S.programs,t);closeModal();render();toast('Deleted');break;}
+      case 'alertOk':alertClose();break;case 'alertExp':await alertClose();S.trk='Expiring';go('trk');break;
+      case 'showAlerts':startupAlerts(true);break;
+      case 'fullBackup':fullBackup();break;case 'quickBackup':quickBackup();break;case 'restore':startRestore();break;
+      case 'bkPart':savePart(+a.dataset.i);break;
+      case 'bkDl':if(pendingBackup)downloadBlob(pendingBackup,pendingBackup.name);break;
+      case 'bkShare':try{await navigator.share({files:[pendingBackup],title:pendingBackup.name});}catch(err){if(err.name!=='AbortError'){downloadBlob(pendingBackup,pendingBackup.name);toast('Sharing failed, so the file was downloaded instead');}}break;
+      case 'addType':{const k=a.dataset.kind;const inp=$('#add_'+k);const v=inp.value.trim();if(!v)break;if(S.settings[k].includes(v)){toast('Already exists');break;}S.settings[k].push(v);await saveSettings();render();toast('Type added');break;}
+      case 'renType':renType(a.dataset.kind,+a.dataset.i);break;case 'delType':delType(a.dataset.kind,+a.dataset.i);break;
+      case 'saveAlertDays':{const arr=[...new Set($('#alertDaysIn').value.split(/[,\s]+/).map(Number).filter(n=>n>0&&n<=365))];if(!arr.length){toast('Enter at least one number, e.g. 30, 7, 1');break;}S.settings.alertDays=arr.sort((x,y)=>y-x);await saveSettings();toast('Alert days saved');render();break;}
+      case 'setPin':setPin();break;case 'removePin':removePin();break;case 'lockNow':if(S.dev.pinHash)showLock();break;
+      case 'persist':{let ok=false;try{ok=await navigator.storage.persist();}catch(err){}toast(ok?'Storage protected ✓':'Browser declined. Install the app to Home screen and try again',4000);render();break;}
+      case 'eraseAll':eraseAll(false);break;
+      case 'xlsx':exportChoice();break;case 'xlsxGo':exportXlsx(a.dataset.scope);break;
+      case 'demoLoad':{progressBox('Loading demo data…');await loadDemo();closeModal2();S.view='dash';render();startupAlerts(true,true);break;}
+      case 'demoRemove':removeDemo();break;
+    }return;}
+  const o=e.target.closest('[data-open]');if(o){openDoc(o.dataset.open);return;}
+  const p=e.target.closest('[data-prog]');if(p){const pr=S.programs.find(x=>x.id===p.dataset.prog);if(pr)progForm(pr);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal2').classList.contains('hidden'))closeModal2();else if(!$('#modal').classList.contains('hidden'))closeModal();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){S.hiddenAt=Date.now();stopGameTimers();if(S.gv)saveSession();return;}else{if(S.dev.pinHash&&S.unlocked&&Date.now()-S.hiddenAt>5*60000)showLock();else if(S.unlocked)render();}});
+
+/*GAMESDATA*/
+/*GAMESJS*/
+/*FEAT12*/
+/*FEAT13*/
+/*FEAT14*/
+/*FEAT15*/
+/* ---------- versions & updates ---------- */
+function whatsNew(all){const list=all?CHANGELOG:CHANGELOG.filter(c=>verGt(c[0],S.dev.seenVersion||'0'));
+  showModal(`<div class="mhead"><h2>${all?'📋 Version history':'🎉 Updated to v'+APP_VERSION}</h2><button class="x" data-act="close">✕</button></div>
+  ${all?'':'<div class="small muted" style="margin-bottom:8px">Your documents and settings were kept. Here\'s what\'s new:</div>'}
+  ${list.map(c=>`<div class="panel" style="margin-bottom:8px"><b>v${esc(c[0])}</b> <span class="muted small">· ${esc(c[1])}</span><ul class="small" style="margin:6px 0 0;padding-left:18px">${c[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+  <div class="btnrow"><button class="btn primary" data-act="close">OK</button></div>`);}
+const verGt=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;};
+async function versionCheck(){const prev=S.dev.seenVersion||(S.hadData?'0.6':null);if(prev!==APP_VERSION){S.dev.seenVersion=APP_VERSION;await saveDev();if(prev&&verGt(APP_VERSION,prev)){S.dev.seenVersion=prev;whatsNew(false);S.dev.seenVersion=APP_VERSION;return true;}}return false;}
+let swReg=null;
+function showUpdateBanner(){if($('#updBar'))return;const d=document.createElement('div');d.id='updBar';d.className='updov';d.innerHTML='<div class="updcard"><div class="updic">⬆️</div><h2>New update ready</h2><div class="small muted">Tap Update now to get the latest version.<br>Your documents, game levels and catalogue stay as they are.</div><button class="btn primary updgo" data-act="doUpdate">Update now</button><button class="btn sm updlater" data-act="updLater">Later</button></div>';document.body.appendChild(d);}
+async function serverVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return null;return (await r.json()).v;}catch(e){return null;}}
+async function hardRefresh(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()));}catch(e){}location.replace(location.pathname+'?u='+Date.now());}
+async function checkUpdate(){if(location.protocol==='file:'){toast('This copy runs from a file: replace it with the new HTML file I send. Your data is kept.',5000);return;}
+  toast('Checking…',1500);const v=await serverVersion();if(v===null){toast('Could not check now (offline?)');return;}
+  if(v!==APP_VERSION){toast('Updating to v'+v+'… your data stays as it is',4000);setTimeout(hardRefresh,800);return;}
+  try{if(swReg)await swReg.update();}catch(e){}toast('You have the latest version (v'+APP_VERSION+')',4000);}
+
+$('#camIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addScanFiles(fs);};
+$('#picIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addScanFiles(fs);};
+$('#catIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;openInvite(f);};
+/* ---------- start ---------- */
+async function init(){$('#verLbl').textContent='v'+APP_VERSION+(APP_STAGE==='LIVE'?'':' '+APP_STAGE);if(APP_STAGE==='DEMO'){$('#testBadge').textContent='DEMO';$('#testBar').textContent='DEMO VERSION: sample data for review only. Changes here are just for trying things out.';}else if(APP_STAGE!=='TEST'){$('#testBadge').remove();$('#testBar').remove();}
+  buildNav();buildKeypad();
+  try{db=await idbOpen();}catch(e){main.innerHTML='<div class="card bad">This browser could not open app storage. Use Chrome or Edge (not a private/incognito window).</div>';return;}
+  const s=await dbGet('kv','settings');S.settings=Object.assign({},DEF_SETTINGS,s?s.value:{});
+  if(!S.settings.folderAlert||typeof S.settings.folderAlert!=='object')S.settings.folderAlert={...DEF_SETTINGS.folderAlert};
+  ['docTypes','progTypes','alertDays','departments'].forEach(k=>{if(!Array.isArray(S.settings[k])||!S.settings[k].length)S.settings[k]=[...DEF_SETTINGS[k]];});
+  const dv=await dbGet('kv','device');S.dev=dv?dv.value:{};
+  S.projects=await dbGetAll('projects');S.docs=await dbGetAll('docs');S.programs=await dbGetAll('programs');
+  S.hadData=S.projects.length>0;
+  if(AUTO_DEMO&&!liveProjects().length){await loadDemo(true);}
+  if(!curProject()){const f=liveProjects();S.dev.activeProject=f.length===1?f[0].id:null;}
+  await loadCatalog();
+  await loadAccess();
+  await applyTheme();
+  fbStart();
+  if(location.protocol==='https:'&&APP_STAGE==='LIVE')setTimeout(async()=>{const v=await serverVersion();if(v&&v!==APP_VERSION)showUpdateBanner();},6000);
+  await restoreSession();
+  if(S.dev.pinHash){showLock();}else{S.unlocked=true;S.everUnlocked=true;render();setTimeout(async()=>{if(ROLE!=='owner')return;if(await versionCheck())return;curProject()?startupAlerts():projSwitch(true);},300);}
+  if(location.protocol==='https:'||location.hostname==='localhost'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.appendChild(l);
+    if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;r.update().catch(()=>{});}).catch(()=>{});
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdateBanner();});}}}
+init();
+</script>
+</body>
+</html>
