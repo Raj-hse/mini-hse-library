@@ -137,7 +137,7 @@ body.appnav .homefab:active{transform:scale(.9)}body.appnav.athome .homefab{disp
 body.appnav main{padding-bottom:96px}
 .lawhead{display:flex;gap:12px;align-items:center;color:#fff;border-radius:16px;padding:14px;margin:8px 0}.lawhead h2{margin:0;font-size:18px;color:#fff}.lawic{font-size:34px}.lawtag{font-size:12px;opacity:.9;font-weight:600}
 .lawsec summary{cursor:pointer;padding:2px 0}.lawsec ul{margin:8px 0 2px;padding-left:20px}.lawsec li{margin:5px 0;line-height:1.45}.lawhit{cursor:pointer}mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}html.dark mark{background:#7a6212}
-.vwconf{color:#d50000;font-weight:800;font-size:12px;text-align:center;margin-top:6px;letter-spacing:.2px}.wmwrap{position:relative;overflow:hidden}.wmlayer{position:absolute;inset:-60%;transform:rotate(-30deg);display:flex;flex-wrap:wrap;gap:34px 46px;align-content:flex-start;pointer-events:none;opacity:.14;color:#b00020;font-weight:700;font-size:13px;white-space:nowrap}
+.vwconf{color:#d50000;font-weight:800;font-size:12px;text-align:center;margin-top:6px;letter-spacing:.2px}.wmwrap{position:relative;overflow:hidden}.wmlayer{position:absolute;inset:-60%;transform:rotate(-30deg);display:flex;flex-wrap:wrap;gap:34px 46px;align-content:flex-start;pointer-events:none;opacity:.08;color:#c62828;font-weight:600;font-size:12px;white-space:nowrap;gap:60px 70px}
 .cattable{display:flex;flex-direction:column;gap:6px}.catrow{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.catmain{flex:1;min-width:0;cursor:pointer}.catbtn{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .projrow{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .projrow.on{border:2px solid var(--navy);background:#EAF2F9}
@@ -2024,8 +2024,8 @@ const canSaveShare=()=>ROLE==='owner'||!!ACC.canShare;
 async function catOpen(cid){const f=await catFile(cid);if(!f)return;closeModal();return viewOnly(f,cid);}
 const WM_FOOT='CONFIDENTIAL DOCUMENT – NOT TO BE SHARED OUTSIDE OUR ORGANIZATION';
 function wmText(){const who=ROLE==='team'?`${ACC.name||''} · ${(FBU&&FBU.email)||ACC.email||''}`:(S.dev.myName||'Owner copy');const d=new Date();return `${who} · ${d.toLocaleDateString('en-GB')} ${d.toTimeString().slice(0,5)}`;}
-function stampCanvas(cv,t){const x=cv.getContext('2d'),W=cv.width,H=cv.height,fs=Math.max(14,Math.round(W/34));x.save();x.globalAlpha=0.16;x.fillStyle='#b00020';x.font=`700 ${fs}px sans-serif`;x.translate(W/2,H/2);x.rotate(-Math.PI/6);
-  const tw=x.measureText(t).width+fs*3,R=Math.hypot(W,H);for(let yy=-R;yy<R;yy+=fs*5)for(let xx=-R+((yy/(fs*5))%2?tw/2:0);xx<R;xx+=tw)x.fillText(t,xx,yy);x.restore();
+function stampCanvas(cv,t){const x=cv.getContext('2d'),W=cv.width,H=cv.height,fs=Math.max(14,Math.round(W/34));x.save();x.globalAlpha=0.085;x.fillStyle='#c62828';x.font=`600 ${Math.round(fs*0.9)}px sans-serif`;x.translate(W/2,H/2);x.rotate(-Math.PI/6);
+  const tw=x.measureText(t).width+fs*3,R=Math.hypot(W,H);for(let yy=-R;yy<R;yy+=fs*7)for(let xx=-R+((yy/(fs*7))%2?tw/2:0);xx<R;xx+=tw*1.15)x.fillText(t,xx,yy);x.restore();
   const bh=Math.round(fs*1.9);x.save();x.fillStyle='rgba(255,255,255,.92)';x.fillRect(0,H-bh,W,bh);x.fillStyle='#d50000';x.font=`800 ${Math.round(fs*0.8)}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(WM_FOOT,W/2,H-bh/2,W*0.96);x.restore();}
 async function viewOnly(f,cid){const allow=canSaveShare();const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name),isImg=/^image\//.test(f.type);
   showModal2(`<div class="mhead"><b style="font-size:14px">${esc(f.name)}</b><button class="x" data-act="close2">✕</button></div>
