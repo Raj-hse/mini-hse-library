@@ -143,6 +143,7 @@ mark{background:#FFE58A;color:inherit;padding:0 1px;border-radius:3px}
 body.appnav #tabsBottom,body.appnav #tabsTop{display:none!important}
 body.appnav .homefab{display:flex;position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:900;width:58px;height:58px;border:none;border-radius:18px;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--teal),var(--navy));box-shadow:0 6px 16px rgba(13,40,80,.35);cursor:pointer;transition:transform .12s}
 body.appnav .homefab:active{transform:scale(.9)}body.appnav.athome .homefab{display:none}
+.backfab{display:none}body.appnav .backfab{display:flex;position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:900;width:58px;height:58px;border:none;border-radius:18px;align-items:center;justify-content:center;background:linear-gradient(145deg,#5d6d80,#2e3b4c);box-shadow:0 6px 16px rgba(13,40,80,.35);cursor:pointer;transition:transform .12s}body.appnav .backfab:active{transform:scale(.9)}body.appnav.athome .backfab{display:none}
 body.appnav main{padding-bottom:96px}
 .lawhead{display:flex;gap:12px;align-items:center;color:#fff;border-radius:16px;padding:14px;margin:8px 0}.lawhead h2{margin:0;font-size:18px;color:#fff}.lawic{font-size:34px}.lawtag{font-size:12px;opacity:.9;font-weight:600}
 .lawsec summary{cursor:pointer;padding:2px 0}.lawsec ul{margin:8px 0 2px;padding-left:20px}.lawsec li{margin:5px 0;line-height:1.45}.lawhit{cursor:pointer}mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}html.dark mark{background:#7a6212}
@@ -295,7 +296,7 @@ body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}h
 <div class="testbar" id="testBar">TEST VERSION: for trial only. Take a backup before entering important data.</div>
 <main id="main"></main>
 <nav class="bottomnav" id="tabsBottom"></nav>
-<button id="homeFab" class="homefab" data-act="nav" data-v="dash" aria-label="Home"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/></svg></button>
+<button id="backFab" class="backfab" data-act="smartBack" aria-label="Back"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button id="homeFab" class="homefab" data-act="nav" data-v="dash" aria-label="Home"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5"/></svg></button>
 <div id="modal" class="modal hidden"><div class="sheet" id="modalBody"></div></div>
 <div id="modal2" class="modal top2 hidden"><div class="sheet small" id="modal2Body"></div></div>
 <div id="toast" class="toast hidden"></div>
@@ -311,6 +312,7 @@ body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}h
 const APP_VERSION='0.1', APP_STAGE='TEST';
 const AUTO_DEMO=false;
 const CHANGELOG=[
+ ['2.9.1','02-Dec-2026',['◀ Back button at the bottom-left of every screen, next to Home: one step back (closes a window, leaves a folder, returns to the games or law list); on a main screen it goes to the dashboard.']],
  ['2.9','02-Dec-2026',['👁 View: open a document and tap 👁 View to read it inside the app, with no download. 📂 Open (phone app) and ⬇ Download are still there.']],
  ['2.8','02-Dec-2026',['✍ Read & understood: when an officer opens a shared procedure, he taps “I have read and understood”. You see who read what and when in Settings › Team sharing, and can export it to Excel (including who has not confirmed yet).','📊 Competency record: export each person\'s Safety Saga level and quiz scores by topic (Permit to Work, Hot Work, Confined Space…) to Excel, rated Competent / Needs practice / Training needed.','🗣️ Toolbox talk: open a procedure › 🗣️ Toolbox talk. Key rules, 3 questions with answers and an attendance sheet, ready to print or save as PDF.','🔳 QR poster: open a procedure › 🔳 QR poster. Print it at the work area; your team scans it and the procedure opens in their app.']],
  ['2.7','02-Dec-2026',['🔗 PC → phone made simple: create a project with the same name or code on the PC, upload there, take a Full backup and restore it on the phone with Merge. The documents go straight into your existing phone project, with no second project and nothing deleted.']],
@@ -519,6 +521,12 @@ async function analyseFile(file,fixedFolder){const pn=parseName(file.name);const
 function showModal(html){$('#modalBody').innerHTML=html;$('#modal').classList.remove('hidden');$('#modal').scrollTop=0;}
 function closeModal(){$('#modal').classList.add('hidden');$('#modalBody').innerHTML='';}
 function showModal2(html){$('#modal2Body').innerHTML=html;$('#modal2').classList.remove('hidden');}
+function smartBack(){const vis=id=>{const m=$(id);return m&&!m.classList.contains('hidden');};
+  if(vis('#modal2')){closeModal2();return;}if(vis('#modal')){closeModal();return;}
+  if(S.view==='lib'&&S.lib.dept){S.lib.dept=null;render();return;}
+  if(S.view==='lib'&&!S.lib.folder&&S.lib.q){S.lib.q='';S.lib.scopeOpen=false;render();return;}
+  const b=main.querySelector('.crumb [data-act]');if(b&&b.dataset.act!=='smartBack'){b.click();return;}
+  go('dash');}
 function closeModal2(){$('#modal2').classList.add('hidden');$('#modal2Body').innerHTML='';}
 function confirmBox(msg,ok,danger){return new Promise(res=>{showModal2(`<p style="margin-top:0">${msg}</p><div class="btnrow"><button class="btn ${danger?'danger':'primary'}" id="cbOk">${esc(ok||'OK')}</button><button class="btn" id="cbNo">Cancel</button></div>`);
   $('#cbOk').onclick=()=>{closeModal2();res(true)};$('#cbNo').onclick=()=>{closeModal2();res(false)};});}
@@ -1149,7 +1157,7 @@ async function cleanupOrphans(){const ref=new Set(S.docs.filter(d=>!d.deleted&&d
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]');
   if(a){e.stopPropagation();const act=a.dataset.act,id=a.dataset.id;
-    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(/^ex[A-Z]/.test(act)&&await extraAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
+    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(act==='smartBack'){smartBack();return;}if(/^ex[A-Z]/.test(act)&&await extraAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
     switch(act){
       case 'updLater':{const u=$('#updBar');if(u)u.remove();setTimeout(showUpdateBanner,10*60e3);break;}
       case 'appGo':appGo(a.dataset.a);break;
