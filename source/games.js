@@ -115,14 +115,14 @@ async function recordAnswer(q,ok){G.st.answered++;if(ok){G.st.correct++;if(q.src
 async function renderGames(){if(!G.st)await loadG();stopGameTimers();if(S.gv)return S.gv.render();
   const L=G.st.levels;const t=todayStr();const dailyDone=G.st.lastDaily===t;const nDocText=liveDocs().filter(d=>d.text).length,nDocFile=liveDocs().filter(d=>d.fileId&&d.textV!==4).length;
   const src=curSrc();const lv=L[src]||1;const dq=docQuestions().length;const dt=docTerms().length;
-  const GI=[['gSaga','🗺️','Safety Saga'],['hzStart','⚠️','Spot the Hazard'],['gDaily','📅','Daily'],['gTF','⚡','True / False'],['gWS','🔍','Word Search'],['gUn','🔤','Unscramble'],['gGW','❓','Guess Word'],['gMatch','🔗','Match Pairs'],['gMem','🃏','Memory'],['gFlash','📇','Flashcards'],['gTeam','👥','Team Mode'],['gBadges','🏅','Badges'],['gBank','📚','Questions']];
+  const GI=[['gSaga','🗺️','Safety Saga'],['hzStart','⚠️','Spot the Hazard'],['gDaily','📅','Daily'],['gTF','⚡','True / False'],['gWS','🔍','Word Search'],['gUn','🔤','Unscramble'],['gGW','❓','Guess Word'],['gMatch','🔗','Match Pairs'],['gMem','🃏','Memory'],['gFlash','📇','Flashcards'],['gTeam','👥','Team Mode'],['gBadges','🏅','Badges'],['gBank','📚','Questions']].filter(g=>ROLE==='owner'||!['gBank','gFlash'].includes(g[0]));
   main.innerHTML=`<h1>🎮 HSE Games</h1>
   <div class="appgrid gamegrid">${GI.map(([a,e,n],i)=>emoTile(a,'',e,n,a==='gDaily'&&dailyDone?'done ✓':'',TILE_PAL[i%TILE_PAL.length],a==='gDaily'&&!dailyDone?1:0)).join('')}</div>
   <div class="gstats"><div><b>${G.st.correct}</b><span>correct answers</span></div><div><b>🔥 ${G.st.streak}</b><span>day streak</span></div><div><b>${G.st.badges.length}/${BADGES.length}</b><span>badges</span></div><div><b>${Math.round(G.st.answered?G.st.correct/G.st.answered*100:0)}%</b><span>accuracy</span></div></div>
-  <div class="panel"><b>🎯 Play using</b><div class="small muted" style="margin:2px 0 6px">Applies to all games: quiz, daily challenge, True/False, word games, matching and flashcards.</div>
+  <div class="panel"><b>🎯 Play using</b><div class="small muted" style="margin:2px 0 6px">Applies to all games: quiz, daily challenge, True/False, word games and matching.</div>
    <div class="seg" style="margin-bottom:0">${Object.entries(SRC_LBL).map(([k,v])=>`<button class="${src===k?'on':''}" data-act="gSrc" data-s="${k}">${k==='docs'?'📚 ':''}${v}</button>`).join('')}</div>
    ${dqBusy()?`<div class="small" style="margin-top:6px">⏳ Preparing questions from your documents… <b id="dqProg">${DQ.done}/${DQ.total}</b></div>`:src==='docs'?`<div class="small ${dq?'okc':'warn'}" style="margin-top:6px">${dq?`📚 ${dq} questions and ${dt} key words from your documents.`:'No questions from your documents yet: upload documents with readable text (not scans) in this project'+(nDocFile?', or tap “Read my documents” below.':'.')}</div>`:''}</div>
-  ${docAdminHtml()}
+  ${ROLE==='owner'?docAdminHtml():''}
   <div class="panel gcard daily"><div><b>📅 Daily challenge</b><div class="small muted">5 mixed questions, new every day. Keep your streak going!</div></div>${dailyDone?'<span class="chip ok">✓ Done today</span>':'<button class="btn primary" data-act="gDaily">Play</button>'}</div>
   <div class="panel jpanel"><h3 style="margin-top:0">🗺️ Safety Saga <span class="small muted" style="font-weight:400">· ${J_MAX} levels · ${J_NW} worlds</span></h3>
    ${journeyHeader()}${typeof presListHtml==='function'?presListHtml():''}
@@ -132,9 +132,9 @@ async function renderGames(){if(!G.st)await loadG();stopGameTimers();if(S.gv)ret
    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gTimer" ${G.st.timerOn?'checked':''}> Timers on quiz levels</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gSnd" ${G.st.sound!==false?'checked':''}> 🔊 Sound</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gFx" ${G.st.fx!==false?'checked':''}> 🎉 Celebrations</label></div></div>
   ${boardHtml(src)}
   <h3 id="gBadgesH">Badges</h3><div class="badges">${BADGES.map(b=>`<div class="badge ${G.st.badges.includes(b[0])?'got':''}" title="${esc(b[3])}"><span>${b[1]}</span><b>${esc(b[2])}</b><span class="small muted">${esc(b[3])}</span></div>`).join('')}</div>
-  <h3>Questions</h3><div class="panel"><div class="small">Built-in: <b>${QE_BANK.length}</b> QatarEnergy (from public QatarEnergy documents, each with its reference) · <b>${GEN_BANK.length}</b> general HSE &amp; Qatar law · <b>${dq}</b> questions and <b>${dt}</b> key words from your documents in this project (all pages read)${G.st.hidden.length?` · ${G.st.hidden.length} hidden`:''}.</div>
+  ${ROLE!=='owner'?'':`<h3>Questions</h3><div class="panel"><div class="small">Built-in: <b>${QE_BANK.length}</b> QatarEnergy (from public QatarEnergy documents, each with its reference) · <b>${GEN_BANK.length}</b> general HSE &amp; Qatar law · <b>${dq}</b> questions and <b>${dt}</b> key words from your documents in this project (all pages read)${G.st.hidden.length?` · ${G.st.hidden.length} hidden`:''}.</div>
    <div class="small muted" style="margin-top:4px">QatarEnergy questions come from QP-REG-S-001 Rev 3 (2009, QP HSE Regulations for Contractors). Your site procedures may differ: hide any question that doesn't match, and add your own procedures so the app makes questions from them.</div>
-   <div class="btnrow"><button class="btn sm" data-act="gBank">Browse / hide questions</button><button class="btn sm" data-act="gBankX">Export questions to Excel</button>${nDocFile?`<button class="btn sm primary" data-act="gReadDocs">📚 Read my documents (${nDocFile})</button>`:''}</div></div>`;
+   <div class="btnrow"><button class="btn sm" data-act="gBank">Browse / hide questions</button><button class="btn sm" data-act="gBankX">Export questions to Excel</button>${nDocFile?`<button class="btn sm primary" data-act="gReadDocs">📚 Read my documents (${nDocFile})</button>`:''}</div></div>`}`;
   const tm=$('#gTimer');if(tm)tm.onchange=async()=>{G.st.timerOn=tm.checked;await saveG();};const sn=$('#gSnd');if(sn)sn.onchange=async()=>{G.st.sound=sn.checked;await saveG();if(sn.checked)tone(784,0,0.25);};const fx=$('#gFx');if(fx)fx.onchange=async()=>{G.st.fx=fx.checked;await saveG();};setTimeout(scrollJourney,60);}
 function gHead(title,extra){return `<div class="crumb"><button class="btn sm" data-act="gBack">‹ Games</button><b>${title}</b><span style="flex:1"></span>${extra||''}</div>`;}
 
@@ -311,12 +311,12 @@ async function gameAct0(act,a){switch(act){
   case 'gGW':startGW();return true;case 'gGWL':tapGW(a.dataset.c);return true;case 'gGWN':S.gv.i++;nextGW();return true;
   case 'gMatch':startMatch(($('#mSet')||{}).value);return true;case 'gML':tapMatch('L',+a.dataset.i);return true;case 'gMR':tapMatch('R',+a.dataset.i);return true;
   case 'gMem':startMem(($('#memSet')||{}).value);return true;case 'gMemC':tapMem(+a.dataset.k);return true;
-  case 'gFlash':startFlash();return true;case 'gFlashD':startFlash(a.dataset.d);return true;case 'gFlip':S.gv.flip=!S.gv.flip;renderFlash();return true;
+  case 'gFlash':if(ROLE!=='owner')return true;startFlash();return true;case 'gFlashD':if(ROLE!=='owner')return true;startFlash(a.dataset.d);return true;case 'gFlip':S.gv.flip=!S.gv.flip;renderFlash();return true;
   case 'gFlashK':flashMark(true);return true;case 'gFlashA':flashMark(false);return true;
   case 'gTeam':teamSetup();return true;case 'gTeamGo':teamGo();return true;
   case 'gTeamShare':{const t=S.gv.teamText||'';try{if(navigator.share){await navigator.share({title:'Team quiz results',text:t});return true;}}catch(e){if(e.name==='AbortError')return true;}try{await navigator.clipboard.writeText(t);toast('Results copied. Paste in WhatsApp');}catch(e){showModal2(`<textarea rows="8">${esc(t)}</textarea><div class="btnrow"><button class="btn" data-act="close2">Close</button></div>`);}return true;}
-  case 'gBank':S.gv={type:'bank',src:'all',q:'',render:renderBank};render();return true;
-  case 'gBankX':exportBank();return true;
+  case 'gBank':if(ROLE!=='owner')return true;S.gv={type:'bank',src:'all',q:'',render:renderBank};render();return true;
+  case 'gBankX':if(ROLE!=='owner')return true;exportBank();return true;
   case 'gReadDocs':readDocsForGames();return true;
   case 'gRebuild':DQ.per={};dqReset();DT.key='';renderGames();toast('Rebuilding questions…',2000);return true;}
   return false;}
