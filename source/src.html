@@ -44,6 +44,8 @@ header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;di
 .sub.on{background:var(--navy);color:#fff;border-color:var(--navy)}.sub.on .muted{color:#cfe0ee}
 .crumbl{color:var(--navy);font-weight:600;text-decoration:none}
 .dropzone.smart{background:#EEF6F7;border-color:var(--teal)}
+body.appnav #main{padding-bottom:96px}
+.hzlist{margin:10px 0 4px 20px;padding:0}.hzlist li{margin:6px 0;line-height:1.35}.hzlist li.no b{color:#c62828}.hzlist li.ok b{color:#1b7a33}html.dark .hzlist li.no b{color:#ff8a80}html.dark .hzlist li.ok b{color:#7ee2a0}
 .ackbar{margin-top:8px;padding:10px;border-radius:12px;background:#eef6f7;text-align:center}.ackbar .btn{margin-top:6px}.ackbar.done{background:#e5f4ea;color:#1b5e20;font-weight:600}html.dark .ackbar{background:#16303a}html.dark .ackbar.done{background:#14301f;color:#9be3b2}
 .tbtwrap,.qrwrap{background:#fff;color:#111;border-radius:10px;padding:12px;max-height:60vh;overflow:auto;border:1px solid #dde3ea}
 .tbt h2{margin:2px 0;font-size:19px}.tbt h3{margin:12px 0 4px;font-size:15px;color:#0b3a5b;border-bottom:2px solid #0b3a5b;padding-bottom:2px}.tbthead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.tbtk{font-weight:800;letter-spacing:2px;color:#c62828;font-size:12px}.tbtlogo{background:#0b3a5b;color:#fff;font-weight:800;border-radius:8px;padding:6px 10px}
@@ -312,6 +314,7 @@ body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}h
 const APP_VERSION='0.1', APP_STAGE='TEST';
 const AUTO_DEMO=false;
 const CHANGELOG=[
+ ['3.0','02-Dec-2026',['⚠️ New game: Spot the Hazard. Look at a site picture (scaffold, hot work, excavation, crane lift, workshop, site traffic, confined space, housekeeping & heat) and tap every hazard. Afterwards you see each hazard with its control measure. It is also level 9 of every Safety Saga world.','🛡️ 80 new questions on hazards and control measures for each activity (working at height, hot work, excavation, lifting, confined space, electrical, grinding, manual handling, driving, heat stress, chemicals, pressure testing and the hierarchy of controls).','⏱️ Safety Saga is fairer: True/False levels use shorter statements, more time (90 s in the first worlds) and a lower target; quiz timers now add extra seconds for long questions.']],
  ['2.9.3','02-Dec-2026',['🛡️ Security review fixes: information sent by team members (names, levels, scores) is now cleaned before it is shown, so nobody can sneak harmful code into the team board or Excel exports.','Small fix: document titles with symbols like & now show correctly in the “shared with you” message.']],
  ['2.9.2','02-Dec-2026',['👥 Officers get the same look: a home screen with app icons (Library, Shared with me, Safety Saga, Qatar Law, My account), plus ◀ Back and 🏠 Home buttons at the bottom of every screen.']],
  ['2.9.1','02-Dec-2026',['◀ Back button at the bottom-left of every screen, next to Home: one step back (closes a window, leaves a folder, returns to the games or law list); on a main screen it goes to the dashboard.']],
@@ -1159,7 +1162,7 @@ async function cleanupOrphans(){const ref=new Set(S.docs.filter(d=>!d.deleted&&d
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]');
   if(a){e.stopPropagation();const act=a.dataset.act,id=a.dataset.id;
-    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(act==='smartBack'){smartBack();return;}if(/^ex[A-Z]/.test(act)&&await extraAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
+    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(act==='smartBack'){smartBack();return;}if(/^ex[A-Z]/.test(act)&&await extraAct(act,a))return;if(/^hz[A-Z]/.test(act)&&await hazardAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
     switch(act){
       case 'updLater':{const u=$('#updBar');if(u)u.remove();setTimeout(showUpdateBanner,10*60e3);break;}
       case 'appGo':appGo(a.dataset.a);break;

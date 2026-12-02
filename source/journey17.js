@@ -20,15 +20,16 @@ const WORLDS=[
  ['Housekeeping Hub','🧹','#e9eef5','#37474f',['🧹','🗑️','♻️','✨']],
  ['Audit & Inspection Office','🔍','#ebeefb','#283593',['🔍','📋','✅','🗂️']],
  ['HSE Legends Hall','🏆','#fff3c4','#a67c00',['🏆','👑','⭐','🎖️']]];
-const J_TYPES={quiz:['❓','Quiz'],tf:['⚡','True or False'],match:['🔗','Match pairs'],un:['🔤','Unscramble'],mem:['🃏','Memory'],gw:['🔠','Guess the word'],boss:['👑','Boss level']};
-const J_PATTERN=['quiz','tf','match','quiz','un','mem','quiz','gw','tf','boss'];
+const J_TYPES={quiz:['❓','Quiz'],tf:['⚡','True or False'],match:['🔗','Match pairs'],un:['🔤','Unscramble'],mem:['🃏','Memory'],gw:['🔠','Guess the word'],spot:['⚠️','Spot the hazard'],boss:['👑','Boss level']};
+const J_PATTERN=['quiz','tf','match','quiz','un','mem','quiz','gw','spot','boss'];
 const J_MAX=500,J_LIVES=5,J_REFILL=15*60e3,J_NW=50;
 function jWorld(w){const b=WORLDS[(w-1)%WORLDS.length];const se=Math.floor((w-1)/WORLDS.length);return se?[b[0]+[' ',' II',' III'][se],b[1],b[2],b[3],b[4],se+1]:[b[0],b[1],b[2],b[3],b[4],1];}
 function J(){if(!G.st)return {lv:1,stars:{},lives:J_LIVES,lifeAt:0};if(!G.st.j)G.st.j={lv:1,stars:{},lives:J_LIVES,lifeAt:0};return G.st.j;}
 function jCfg(l){const w=Math.ceil(l/10),type=J_PATTERN[(l-1)%10];const c={l,w,type,world:jWorld(w)};
   if(type==='quiz'){c.n=Math.min(12,5+Math.ceil(w/2));c.time=w>=3?Math.max(10,Math.round(32-w*1.2)):0;c.diff=Math.min(10,w);c.goal=`Answer ${c.n} questions${c.time?` · ${c.time}s each`:''}`;}
   else if(type==='boss'){c.n=w>30?15:w>10?12:10;c.diff=Math.min(10,w+1);c.time=Math.max(10,Math.round(28-w*0.5));c.goal=`Beat the boss: ${c.n} hard questions · ${c.time}s each`;}
-  else if(type==='tf'){c.goal_n=Math.min(25,6+w);c.goal=`Get ${c.goal_n} right in 60 seconds`;}
+  else if(type==='tf'){c.time=w<=3?90:w<=10?75:60;c.goal_n=Math.min(20,4+w);c.maxLen=w<=5?130:w<=15?180:0;c.goal=`Get ${c.goal_n} right in ${c.time} seconds`;}
+  else if(type==='spot'){c.goal='Spot the hazards in the picture';}
   else if(type==='match'){c.n=Math.min(8,4+Math.floor(w/3));c.goal=`Match ${c.n} pairs with few mistakes`;}
   else if(type==='mem'){c.n=Math.min(8,4+Math.floor(w/3));c.goal=`Find ${c.n} pairs in as few moves as possible`;}
   else if(type==='un'){c.n=Math.min(10,4+Math.floor(w/2));c.goal=`Unscramble ${c.n} HSE words`;}
@@ -51,7 +52,8 @@ async function jOpen(l){if(!G.st)await loadG();const c=jCfg(l),j=J(),st=j.stars[
 async function jPlay(l){if(!G.st)await loadG();if(jLives()<=0){toast('No lives left. Next life in '+jNextLife(),4000);return;}closeModal();const c=jCfg(l);let src=curSrc();
   if(c.type==='quiz'||c.type==='boss'){let qs=pickForLevel(src,c.diff,c.n);if(qs.length<4){src='mix';qs=pickForLevel('mix',c.diff,c.n);}if(qs.length<4){toast('Not enough questions yet.');return;}
     startQuiz({mode:'journey',jl:l,src,title:`${c.type==='boss'?'👑 Boss · ':''}Level ${l}`,questions:qs,time:c.time});return;}
-  if(c.type==='tf'){startTF();S.gv.jl=l;S.gv.goal=c.goal_n;render();return;}
+  if(c.type==='tf'){startTF({time:c.time,maxLen:c.maxLen});S.gv.jl=l;S.gv.goal=c.goal_n;render();return;}
+  if(c.type==='spot'){startSpot({jl:l});return;}
   if(c.type==='un'){startUn();S.gv.words=S.gv.words.slice(0,c.n);S.gv.jl=l;render();return;}
   if(c.type==='gw'){startGW();S.gv.words=S.gv.words.slice(0,c.n);S.gv.jl=l;render();return;}
   const sets=pairSets();const keys=Object.keys(sets);const set=keys[(l*7)%keys.length];const ps=shuffle(fresh(sets[set],p=>'P:'+p[0],c.n)).slice(0,c.n);markSeen(ps.map(p=>'P:'+p[0]));

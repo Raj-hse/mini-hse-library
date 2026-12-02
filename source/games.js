@@ -107,7 +107,7 @@ async function recordAnswer(q,ok){G.st.answered++;if(ok){G.st.correct++;if(q.src
 async function renderGames(){if(!G.st)await loadG();stopGameTimers();if(S.gv)return S.gv.render();
   const L=G.st.levels;const t=todayStr();const dailyDone=G.st.lastDaily===t;const nDocText=liveDocs().filter(d=>d.text).length,nDocFile=liveDocs().filter(d=>d.fileId&&d.textV!==4).length;
   const src=curSrc();const lv=L[src]||1;const dq=docQuestions().length;const dt=docTerms().length;
-  const GI=[['gSaga','🗺️','Safety Saga'],['gDaily','📅','Daily'],['gTF','⚡','True / False'],['gWS','🔍','Word Search'],['gUn','🔤','Unscramble'],['gGW','❓','Guess Word'],['gMatch','🔗','Match Pairs'],['gMem','🃏','Memory'],['gFlash','📇','Flashcards'],['gTeam','👥','Team Mode'],['gBadges','🏅','Badges'],['gBank','📚','Questions']];
+  const GI=[['gSaga','🗺️','Safety Saga'],['hzStart','⚠️','Spot the Hazard'],['gDaily','📅','Daily'],['gTF','⚡','True / False'],['gWS','🔍','Word Search'],['gUn','🔤','Unscramble'],['gGW','❓','Guess Word'],['gMatch','🔗','Match Pairs'],['gMem','🃏','Memory'],['gFlash','📇','Flashcards'],['gTeam','👥','Team Mode'],['gBadges','🏅','Badges'],['gBank','📚','Questions']];
   main.innerHTML=`<h1>🎮 HSE Games</h1>
   <div class="appgrid gamegrid">${GI.map(([a,e,n],i)=>emoTile(a,'',e,n,a==='gDaily'&&dailyDone?'done ✓':'',TILE_PAL[i%TILE_PAL.length],a==='gDaily'&&!dailyDone?1:0)).join('')}</div>
   <div class="gstats"><div><b>${G.st.correct}</b><span>correct answers</span></div><div><b>🔥 ${G.st.streak}</b><span>day streak</span></div><div><b>${G.st.badges.length}/${BADGES.length}</b><span>badges</span></div><div><b>${Math.round(G.st.answered?G.st.correct/G.st.answered*100:0)}%</b><span>accuracy</span></div></div>
@@ -138,7 +138,7 @@ async function readDocsForGames(){const todo=liveDocs().filter(d=>d.fileId&&d.te
 /* ---- QUIZ (levels, daily, team, practice) ---- */
 function startQuiz(opts){const qs=opts.questions.map(asMCQ);S.gv={type:'quiz',...opts,qs,i:0,score:0,answers:[],picked:null,players:opts.players||null,turn:0,pscore:(opts.players||[]).map(()=>0),render:renderQuiz};render();}
 function renderQuiz(){const v=S.gv;stopGameTimers();if(v.i>=v.qs.length)return quizEnd();const q=v.qs[v.i];const ans=v.picked!==null;
-  const pl=v.players?v.players[v.i%v.players.length]:null;const tl=(!ans&&v.time&&G.st.timerOn)?v.time:0;
+  const pl=v.players?v.players[v.i%v.players.length]:null;const tl=(!ans&&v.time&&G.st.timerOn)?v.time+Math.min(25,Math.round((String(q.q).length+q.opts.join('').length)/18)):0;
   main.innerHTML=gHead(esc(v.title),`<span class="small muted">${v.i+1}/${v.qs.length}</span>`)+`
   ${pl?`<div class="panel turn">👤 <b>${esc(pl)}</b>'s turn</div>`:''}
   <div class="qbar"><div style="width:${v.i/v.qs.length*100}%"></div></div>${tl?'<div class="tbar"><div id="tfill"></div></div><div class="small muted" id="tleft"></div>':''}
@@ -175,12 +175,12 @@ function teamGo(){const names=[1,2,3,4,5,6].map(i=>($('#tp'+i).value||'').trim()
 
 /* ---- TRUE / FALSE RUSH ---- */
 const fillT=(t,v)=>t.replace('{A}',(!t.startsWith('{A}')&&/^[A-Z][a-z]/.test(v))?v[0].toLowerCase()+v.slice(1):v);
-function tfItems(){let p=fresh(pool(curSrc()).filter(q=>q.s),q=>'T'+q.id,30);if(p.length<5)p=pool('mix').filter(q=>q.s&&(q.src!=='DOC'||q.lvl===3));p=shuffle(p);markSeen(p.slice(0,30).map(q=>'T'+q.id));return p.map(q=>{const t=Math.random()<0.5;const val=t?q.a:q.w[Math.floor(Math.random()*q.w.length)];return {q,stmt:fillT(q.s,val),truth:t};});}
-function startTF(){S.gv={type:'tf',items:tfItems(),i:0,score:0,left:60,fb:'',render:renderTF};render();}
+function tfItems(maxLen){const okL=q=>!maxLen||(q.s.length+Math.max(String(q.a).length,...q.w.map(x=>String(x).length)))<=maxLen;let p=fresh(pool(curSrc()).filter(q=>q.s&&okL(q)),q=>'T'+q.id,30);if(p.length<15)p=p.concat(shuffle(pool('mix').filter(q=>q.s&&okL(q)&&q.src!=='DOC')).slice(0,30));if(p.length<5)p=pool('mix').filter(q=>q.s&&(q.src!=='DOC'||q.lvl===3));p=shuffle(p);markSeen(p.slice(0,30).map(q=>'T'+q.id));return p.map(q=>{const t=Math.random()<0.5;const val=t?q.a:q.w[Math.floor(Math.random()*q.w.length)];return {q,stmt:fillT(q.s,val),truth:t};});}
+function startTF(o){o=o||{};const T=o.time||60;S.gv={type:'tf',items:tfItems(o.maxLen),i:0,score:0,left:T,total:T,fb:'',render:renderTF};render();}
 function renderTF(){const v=S.gv;stopGameTimers();if(v.left<=0||v.i>=v.items.length)return tfEnd();const it=v.items[v.i];
-  main.innerHTML=gHead('⚡ True or False Rush',`<b id="tfT">${v.left}s</b>`)+`<div class="tbar"><div id="tfill" style="width:${v.left/60*100}%"></div></div><div class="panel qcard center"><div class="small muted">Score: <b>${v.score}</b></div><div class="qtext big2">${esc(it.stmt)}</div>
+  main.innerHTML=gHead('⚡ True or False Rush',`<b id="tfT">${v.left}s</b>`)+`<div class="tbar"><div id="tfill" style="width:${v.left/(v.total||60)*100}%"></div></div><div class="panel qcard center"><div class="small muted">Score: <b>${v.score}</b></div><div class="qtext big2">${esc(it.stmt)}</div>
   <div class="tfb"><button class="btn tfbtn yes" data-act="gTFA" data-v="1">✓ TRUE</button><button class="btn tfbtn no" data-act="gTFA" data-v="0">✗ FALSE</button></div><div class="small ${v.fbok?'okc':'bad'}" style="min-height:36px">${v.fb}</div></div>`;
-  G.timer=setInterval(()=>{v.left--;const t=$('#tfT'),f=$('#tfill');if(!t){stopGameTimers();return;}t.textContent=v.left+'s';f.style.width=(v.left/60*100)+'%';if(v.left<=0){stopGameTimers();tfEnd();}},1000);}
+  G.timer=setInterval(()=>{v.left--;const t=$('#tfT'),f=$('#tfill');if(!t){stopGameTimers();return;}t.textContent=v.left+'s';f.style.width=(v.left/(v.total||60)*100)+'%';if(v.left<=0){stopGameTimers();tfEnd();}},1000);}
 async function answerTF(val){const v=S.gv;const it=v.items[v.i];const ok=(val==='1')===it.truth;if(ok)v.score++;v.fbok=ok;v.fb=ok?'✅ Correct':'❌ '+(it.truth?'It was TRUE.':'False. Correct: '+esc(fillT(it.q.s,it.q.a)));await recordAnswer(it.q,ok);v.i++;const l=v.left;renderTF();v.left=l;}
 async function tfEnd(){const v=S.gv;if(v.jl){G.st.games++;return journeyEnd(v,Math.round(Math.min(1,v.score/(v.goal||10))*100));}G.st.games++;G.st.best.tf=Math.max(G.st.best.tf||0,v.score);await checkBadges();main.innerHTML=gHead('⚡ True or False Rush')+`<div class="panel result"><div class="big">⚡</div><div class="score">${v.score} correct</div><div class="small muted">Best: ${G.st.best.tf}</div></div><div class="btnrow"><button class="btn primary" data-act="gTF">Play again</button><button class="btn" data-act="gBack">Back</button></div>`;S.gv.render=()=>{};}
 
