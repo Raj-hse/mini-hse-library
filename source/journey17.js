@@ -1,3 +1,4 @@
+const J_BOSS_PASS=85;
 /* ===== v1.7: Safety Saga – 100-level journey, 10 worlds, lives, team on the map ===== */
 const WORLDS=[
  ['Site Induction','🦺','#e3f5e8','#2e7d32',['🦺','🪪','📋','🚶']],
@@ -27,7 +28,7 @@ function jWorld(w){const b=WORLDS[(w-1)%WORLDS.length];const se=Math.floor((w-1)
 function J(){if(!G.st)return {lv:1,stars:{},lives:J_LIVES,lifeAt:0};if(!G.st.j)G.st.j={lv:1,stars:{},lives:J_LIVES,lifeAt:0};return G.st.j;}
 function jCfg(l){const w=Math.ceil(l/10),type=J_PATTERN[(l-1)%10];const c={l,w,type,world:jWorld(w)};
   if(type==='quiz'){c.n=Math.min(12,5+Math.ceil(w/2));c.time=w>=3?Math.max(10,Math.round(32-w*1.2)):0;c.diff=Math.min(10,w);c.goal=`Answer ${c.n} questions${c.time?` · ${c.time}s each`:''}`;}
-  else if(type==='boss'){c.n=w>30?15:w>10?12:10;c.diff=Math.min(10,w+1);c.time=Math.max(10,Math.round(28-w*0.5));c.goal=`Beat the boss: ${c.n} hard questions · ${c.time}s each`;}
+  else if(type==='boss'){c.n=w>30?15:w>10?12:10;c.diff=Math.min(10,w+1);c.time=Math.max(10,Math.round(28-w*0.5));c.goal=`Beat the boss: ${c.n} hard questions · ${c.time}s each · ${J_BOSS_PASS}% opens the next world`;}
   else if(type==='tf'){c.time=w<=3?90:w<=10?75:60;c.goal_n=Math.min(20,4+w);c.maxLen=w<=5?130:w<=15?180:0;c.goal=`Get ${c.goal_n} right in ${c.time} seconds`;}
   else if(type==='spot'){c.goal='Spot the hazards in the picture';}
   else if(type==='match'){c.n=Math.min(8,4+Math.floor(w/3));c.goal=`Match ${c.n} pairs with few mistakes`;}
@@ -62,14 +63,14 @@ async function jPlay(l){if(!G.st)await loadG();if(jLives()<=0){toast('No lives l
 
 /* ---- result ---- */
 async function journeyEnd(v,pct){const l=v.jl,j=J(),c=jCfg(l);const stars=pct>=90?3:pct>=75?2:pct>=60?1:0;const before=j.stars[l]||0;j.stars[l]=Math.max(before,stars);let unlocked=false;
-  if(stars&&l===j.lv&&l<J_MAX){j.lv=l+1;unlocked=true;}if(!stars){jLives();if(j.lives>=J_LIVES)j.lifeAt=Date.now();j.lives=Math.max(0,j.lives-1);}
+  const isBoss=c.type==='boss',pass=isBoss?pct>=J_BOSS_PASS:stars>0;if(pass&&l===j.lv&&l<J_MAX){j.lv=l+1;unlocked=true;}if(!stars){jLives();if(j.lives>=J_LIVES)j.lifeAt=Date.now();j.lives=Math.max(0,j.lives-1);}
   await checkBadges();const nextW=unlocked&&(l%10===0)?jWorld(l/10+1):null;
   main.innerHTML=gHead(`${c.world[1]} Level ${l}`)+`<div class="panel result jres" style="--wc:${c.world[3]}">
    <div class="jstars">${[1,2,3].map(k=>`<span class="${stars>=k?'on':''}" style="animation-delay:${k*0.25}s">★</span>`).join('')}</div>
-   <div class="score">${stars?(stars===3?'Perfect!':stars===2?'Great job!':'Level passed!'):'Not passed'}</div><div class="small muted">${pct}% · ${J_TYPES[c.type][1]}</div>
+   <div class="score">${isBoss&&stars&&!pass?'Almost!':stars?(stars===3?'Perfect!':stars===2?'Great job!':'Level passed!'):'Not passed'}</div>${isBoss&&!pass&&l>=j.lv?`<div class="small" style="margin-top:4px">🔒 Score <b>${J_BOSS_PASS}%</b> or more on the boss to open the next world.</div>`:''}<div class="small muted">${pct}% · ${J_TYPES[c.type][1]}</div>
    ${nextW?`<div class="jnew">🎉 New world unlocked: ${nextW[1]} <b>${esc(nextW[0])}</b></div>`:''}${l===J_MAX&&stars?'<div class="jnew">🏆 You completed Safety Saga!</div>':''}
    ${!stars?`<div class="small" style="margin-top:6px">You lost a life: ${jHearts()}</div>`:''}</div>
-   <div class="btnrow" style="justify-content:center">${stars&&l<J_MAX?`<button class="btn primary" data-act="gJOpen" data-l="${l+1}">Next level ›</button>`:''}<button class="btn ${stars?'':'primary'}" data-act="gJOpen" data-l="${l}">${stars?'Replay':'Try again'}</button><button class="btn" data-act="gBack">🗺️ Map</button></div>
+   <div class="btnrow" style="justify-content:center">${(pass||l<j.lv)&&l<J_MAX?`<button class="btn primary" data-act="gJOpen" data-l="${l+1}">${isBoss?'Next world ›':'Next level ›'}</button>`:''}<button class="btn ${stars?'':'primary'}" data-act="gJOpen" data-l="${l}">${stars?'Replay':'Try again'}</button><button class="btn" data-act="gBack">🗺️ Map</button></div>
    ${v.answers&&v.answers.some(a=>!a.ok)?`<h3>Review your mistakes</h3><div class="list">${v.answers.filter(a=>!a.ok).map(a=>`<div class="card"><div class="small">${esc(a.q.q).replace(/\n/g,'<br>')}</div><div class="small bad">Your answer: ${esc(a.picked)}</div><div class="small okc">Correct: ${esc(a.q.a)}</div><div class="small muted">${esc(a.q.ex)}${a.q.ref?' · 📄 '+esc(a.q.ref):''}</div></div>`).join('')}</div>`:''}`;
   S.gv.render=()=>{};S.gv.ended=true;if(stars)celebrate({l,stars,nextW,done:l===J_MAX});else sfxFail();}
 

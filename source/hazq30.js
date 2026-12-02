@@ -82,3 +82,7 @@ const HZ_ROWS=[
 ['HZ79','Hazards & Controls',2,'H2S at work: what must every person carry?','A personal H2S gas monitor',['A torch','A radio only','Nothing'],'H2S kills quickly and deadens the sense of smell.',HZ_REF,'In H2S areas carry a {A}.'],
 ['HZ80','Hazards & Controls',2,'During a gas release, move…','Upwind / crosswind to the muster point',['Downwind','Towards the leak','Into a pit'],'Move away from the gas cloud.',HZ_REF,'During a gas release move {A}.']];
 GEN_ROWS.push(...HZ_ROWS);
+
+/* v3.0.1: no Dukhan-area PTW guideline or appendix-based questions */
+for(let i=QE_ROWS.length-1;i>=0;i--)if(/dukhan|appendix|annex|\bApp [A-Z]\b|table below|table above/i.test(QE_ROWS[i].join(' ')))QE_ROWS.splice(i,1);
+for(let i=GEN_ROWS.length-1;i>=0;i--)if(/dukhan|appendix|annex/i.test(GEN_ROWS[i].join(' ')))GEN_ROWS.splice(i,1);

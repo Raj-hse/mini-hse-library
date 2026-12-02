@@ -16,7 +16,7 @@ function stopGameTimers(){if(G.timer){clearInterval(G.timer);G.timer=null;}}
 const STOP=new Set('about above after again against shall should would could their there these those which while where whilst within without being other under until before during every through between because following including include includes provide provided ensure ensures required require requires according section page procedure document revision approved prepared reviewed project contractor company personnel person persons people activity activities where applicable general however always never shall must also such only than then they them this that with from have been will into onto your more most less used using use upon each when what whom whose very same both either neither around along among across against towards toward behind below beside besides beyond inside outside further number dated date issue issued title rev'.split(' '));
 let DT={key:'',terms:[]};
 function docTerms(){const docs=dqDocs();const key=dqKeyOf(docs);if(DT.key===key)return DT.terms;
-  const ready=docs.every(d=>DQ.per[d.id+':'+(d.updatedAt||0)+':'+d.text.length]);if(!ready){docQuestions();if(!docs.every(d=>DQ.per[d.id+':'+(d.updatedAt||0)+':'+d.text.length]))return DT.terms||[];}
+  const ready=docs.every(d=>DQ.per['v2:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]);if(!ready){docQuestions();if(!docs.every(d=>DQ.per['v2:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]))return DT.terms||[];}
   const cnt={},ctx={};const kw=new Set(DOC_KW);
   for(const d of docs){const p=dqOne(d);for(const w in p.wc){cnt[w]=(cnt[w]||0)+p.wc[w];if(!ctx[w]&&p.wctx[w])ctx[w]={s:p.wctx[w],d};}}
   const words=Object.keys(cnt).filter(w=>ctx[w]&&(kw.has(w)||kw.has(w.replace(/s$/,''))||cnt[w]>=3)).sort((a,b)=>(kw.has(b)?1000:0)+cnt[b]-((kw.has(a)?1000:0)+cnt[a])).slice(0,300);
@@ -43,9 +43,17 @@ function dqReset(){DQ.key='';DQ.all=null;G.docCache=null;}
 const dqNorm=x=>x.toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const DEF_RE=/^([A-Z][A-Za-z0-9 \-\/()&]{2,45}?)\s*(?:means|is defined as|refers to|shall mean|is the|are the)\s+(.{20,170}?)[.;]?$/;
 const ACR_RE=/\b([A-Z][a-z]+(?:\s+(?:and|of|to|for|&|[A-Z][a-z]+)){1,6})\s*\(([A-Z][A-Z0-9]{1,6})\)/g;
-function dqOne(d){const ck=d.id+':'+(d.updatedAt||0)+':'+(d.text||'').length;if(DQ.per[ck])return DQ.per[ck];
+/* question quality: plain, self-contained sentences only (v3.0.1) */
+const DQ_BAD=/[<>\[\]{}|_•▪●■□☐✓✔]|\b(table|tables|figure|fig\.|appendix|appendices|annex|annexure|attachment|exhibit|schedule [a-z0-9]|below|above|following|as follows|aforementioned|herein|hereunder|thereof|section|clause|paragraph|para\.|sub-?section|item \d|refer to|referred to|see |shown in|listed in|prefix|suffix|format|template|placeholder|example|e\.g|i\.e|etc|dukhan|tbd|tba|n\/a|rev(ision)? ?\d|page \d|form [a-z0-9-]*\d)\b/i;
+function dqGood(s){if(!s)return false;s=s.trim();if(s.length<40||s.length>190)return false;if(!/^[A-Z]/.test(s)||/[:;,\-–]$/.test(s))return false;if(DQ_BAD.test(s))return false;
+  const w=s.split(/\s+/);if(w.length<7||w.length>28)return false;if((s.match(/\b[A-Z]{2,}\b/g)||[]).length>3)return false;if((s.match(/\d/g)||[]).length>8)return false;if((s.match(/\(/g)||[]).length>1)return false;
+  if(w.filter(x=>/^[A-Z]/.test(x)).length>w.length*.45)return false;if(/\b(this|these|the said) (procedure|document|plan|manual|standard|guideline|section)\b/i.test(s))return false;return true;}
+function dqText(d){let t=d.text||'';const m=t.slice(Math.floor(t.length*.3)).search(/\n\s*(APPENDIX|APPENDICES|ANNEX(URE)?|ATTACHMENT)S?\b/i);if(m>=0)t=t.slice(0,Math.floor(t.length*.3)+m);return t;}
+const dqSkipDoc=d=>/dukhan|appendix|annex|attachment/i.test((d.title||'')+' '+(d.docNo||''));
+function dqOne(d){const ck='v2:'+d.id+':'+(d.updatedAt||0)+':'+(d.text||'').length;if(DQ.per[ck])return DQ.per[ck];
+  if(dqSkipDoc(d)){return DQ.per[ck]={qs:[],cand:[],defs:[],acr:[],norms:new Set(),wc:{},wctx:{},d,lab:docLabel(d),ref:'',type:d.type,id:d.id,n:0};}
   const ref=(d.docNo?d.docNo+(d.rev?' Rev '+d.rev:''):'')+(d.docNo?' — ':'')+d.title;const lab=docLabel(d);
-  let sents=splitSentences(d.text);const prio=sents.filter(s=>NUM_RE.test(s)||/\b(shall|must|required|minimum|maximum|not be|prohibited|only|ensure|responsible)\b/i.test(s));
+  const txt=dqText(d);let sents=splitSentences(txt).map(x=>x.replace(/^\s*(?:\d+(?:\.\d+)*\.?\)?\s+)?(?:[A-Z][A-Z&\/-]+\s+){1,6}(?=[A-Z][a-z])/,'').replace(/^\s*\d+(?:\.\d+)*\.?\)?\s+/,'').trim()).filter(dqGood);const prio=sents.filter(s=>NUM_RE.test(s)||/\b(shall|must|required|minimum|maximum|not be|prohibited|only|ensure|responsible)\b/i.test(s));
   sents=prio.concat(sents).filter((s,i,a)=>a.indexOf(s)===i);const qs=[],seen=new Set(),norms=new Set(),cand=[],defs=[],acr=[];
   const wc={},wctx={};for(const s of sents){norms.add(dqNorm(s));const ws=s.match(/\b[A-Za-z]{5,11}\b/g)||[];for(const w0 of ws){const w=w0.toLowerCase();if(STOP.has(w))continue;wc[w]=(wc[w]||0)+1;if(!wctx[w]&&s.length<=200)wctx[w]=s;}}
   for(let i=0;i<sents.length&&qs.length<260;i++){const s=sents[i];const ns=dqNorm(s);if(seen.has(ns))continue;seen.add(ns);
@@ -57,7 +65,7 @@ function dqOne(d){const ck=d.id+':'+(d.updatedAt||0)+':'+(d.text||'').length;if(
     if(wr.length<3)continue;
     qs.push({id:'D:'+d.id+':'+i,src:'DOC',topic:d.type,lvl,q:'Fill in the blank:\n“'+s.replace(blank,'_____')+'”',a:blank,w:wr,ex:'From your document: '+lab,ref,s:s.replace(blank,'{A}')});
     if(cand.length<8&&s.length>40&&s.length<220)cand.push({s,ns,i});}
-  let mm;const full=d.text.slice(0,400000);ACR_RE.lastIndex=0;const seenA=new Set();while((mm=ACR_RE.exec(full))&&acr.length<15){const ab=mm[2];if(seenA.has(ab))continue;let ws=mm[1].trim().split(/\s+/);while(ws.length>1&&(ws[0][0]!==ab[0]||/^(The|A|An)$/.test(ws[0])))ws.shift();const nm=ws.join(' ');if(ws.length<2||ws[0][0]!==ab[0])continue;seenA.add(ab);acr.push({ab,nm});}
+  let mm;const full=txt.slice(0,400000);ACR_RE.lastIndex=0;const seenA=new Set();while((mm=ACR_RE.exec(full))&&acr.length<15){const ab=mm[2];if(seenA.has(ab))continue;let ws=mm[1].trim().split(/\s+/);while(ws.length>1&&(ws[0][0]!==ab[0]||/^(The|A|An)$/.test(ws[0])))ws.shift();const nm=ws.join(' ');if(ws.length<2||ws[0][0]!==ab[0])continue;seenA.add(ab);acr.push({ab,nm});}
   const r={qs,cand,defs:defs.slice(0,25),acr,norms,wc,wctx,d,lab,ref,type:d.type,id:d.id,n:sents.length};DQ.per[ck]=r;return r;}
 function dqCombine(docs,parts){const out=[];const labels=[...new Set(parts.map(p=>p.lab))];const cnt=new Map();
   for(const p of parts)for(const c of p.cand){let n=0;for(const o of parts)if(o.norms.has(c.ns))n++;cnt.set(c.ns,n);}
@@ -79,7 +87,7 @@ function docAdminHtml(){const all=liveDocs().filter(d=>effStatus(d)!=='Supersede
 function dqDocs(){return liveDocs().concat(catDocs()).filter(d=>d.text&&effStatus(d)!=='Superseded');}
 function dqKeyOf(docs){return S.dev.activeProject+'|'+docs.length+'|'+docs.reduce((m,d)=>Math.max(m,d.updatedAt||0),0)+'|'+docs.reduce((a,d)=>a+(d.text||'').length,0);}
 function docQuestions(){const docs=dqDocs();const key=dqKeyOf(docs);if(DQ.key===key&&DQ.all)return DQ.all;
-  const total=docs.reduce((a,d)=>a+d.text.length,0);const cached=docs.every(d=>DQ.per[d.id+':'+(d.updatedAt||0)+':'+d.text.length]);
+  const total=docs.reduce((a,d)=>a+d.text.length,0);const cached=docs.every(d=>DQ.per['v2:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]);
   if(total<600000||cached){DQ.all=dqCombine(docs,docs.map(dqOne));DQ.key=key;G.docCache=DQ.all;return DQ.all;}
   if(DQ.buildKey!==key)dqBuild(docs,key);return DQ.all||[];}
 async function dqBuild(docs,key){DQ.buildKey=key;DQ.busy=true;DQ.done=0;DQ.total=docs.length;const parts=[];
