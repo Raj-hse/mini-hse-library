@@ -105,7 +105,7 @@ function teamPanelHtml(){if(!AUTH_READY)return '<div class="small muted" style="
   return `<div class="small" style="margin-top:8px">✅ Signed in as owner <b>${esc(FBU.email)}</b> <button class="btn sm" data-act="axSignOut">Sign out</button></div>
   <div class="small" style="margin-top:10px;font-weight:600">👥 Invited (${L?L.length:'…'})</div><div class="small muted">Documents open <b>view only</b> for your team. Tap 👁 View only to let a person save and share (⬇↗ ON).</div>
   ${L===null?'<div class="small muted">Loading…</div>':L.length?`<div class="aplist">${L.sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(x=>`<div class="aprow"><div><b>${esc(x.name||x.id)}</b><div class="small muted">${esc(x.id)} · ${last(x.id)}</div></div><div class="btnrow" style="margin:0;flex-wrap:nowrap"><button class="btn sm ${x.canShare?'primary':''}" data-act="axShareTog" data-id="${esc(x.id)}" title="Can save and share documents">${x.canShare?'⬇↗ ON':'👁 View only'}</button><button class="btn sm danger" data-act="axDel" data-id="${esc(x.id)}">Remove</button></div></div>`).join('')}</div>`:'<div class="small muted">Nobody invited yet.</div>'}
-  ${requestsHtml()}
+  ${requestsHtml()}${typeof extraOwnerHtml==='function'?extraOwnerHtml():''}
   <div class="btnrow"><button class="btn" data-act="axInvite">➕ Invite</button>${L&&L.length?'<button class="btn" data-act="axInvMsg">↗ Send invite message</button>':''}</div>`;}
 async function loadTeamList(force){if(!isOwnerUser())return;if(TEAM_LIST&&!force)return;try{TEAM_LIST=(await fb().list('members'));}catch(e){TEAM_LIST=TEAM_LIST||[];toast('Team list: '+fbErr(e),4000);}if(S.view==='set')render();}
 function parseInvites(text){const out=[];for(const line of String(text).split(/\n/)){const m=line.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);if(!m)continue;let name=line.slice(0,m.index).replace(/[|·\-–—:,\t]+\s*$/,'').replace(/^\s*[|·\-–—\d.)]+\s*/,'').replace(/\s*\(.*?\)\s*$/,'').trim();out.push({email:lc(m[0]),name:name||m[0].split('@')[0]});}return out;}
@@ -125,7 +125,7 @@ async function delMember(email){if(!(await confirmBox(`Remove ${email}? They los
 /* ---- automatic progress & live board ---- */
 const totStars=st=>Object.values(st.stars||{}).reduce((a,b)=>a+(b||0),0);
 let pushT=null;function schedulePush(ms){clearTimeout(pushT);pushT=setTimeout(pushProgress,ms||2500);}
-async function pushProgress(){if(!FBU||!G.st)return;if(!(ROLE==='owner'?isOwnerUser():teamOk()))return;const p={email:FBU.email,name:myName(),lv:G.st.levels,st:totStars(G.st),jl:J().lv,js:jStarsTotal(),c:G.st.correct,b:G.st.badges.length,t:Date.now()};
+async function pushProgress(){if(!FBU||!G.st)return;if(!(ROLE==='owner'?isOwnerUser():teamOk()))return;const p={email:FBU.email,name:myName(),lv:G.st.levels,st:totStars(G.st),jl:J().lv,js:jStarsTotal(),c:G.st.correct,b:G.st.badges.length,ans:G.st.answered,tp:G.st.tp||{},t:Date.now()};
   const sig=JSON.stringify([p.lv,p.st,p.jl,p.js,p.c,p.b,p.name,G.st.games,G.st.answered,G.st.lastDaily,(G.st.flash&&JSON.stringify(G.st.flash).length)||0]);if(ACC.lastPush===sig)return;try{p.save=JSON.stringify(G.st);p.saveAt=Date.now();await fb().set('progress/'+FBU.uid,p);delete p.save;ACC.lastPush=sig;ACC.board[FBU.uid]=p;await saveAcc();}catch(e){console.warn('push',e);}}
 async function refreshBoard(force){if(!FBU)return;if(!force&&Date.now()-BOARD_AT<25000)return;BOARD_AT=Date.now();
   try{const [pr,mem]=await Promise.all([fb().list('progress'),fb().list('members')]);const ok=new Set(mem.map(m=>m.id).concat(OWNER_EMAIL));const nb={};
@@ -181,6 +181,7 @@ async function accessAct(act,a){switch(act){
 /* ---- cloud copy of game progress: restored after a new phone / cleared data ---- */
 function mergeG(L,R){const mx=(a,b)=>Math.max(a||0,b||0);const o=JSON.parse(JSON.stringify(L));
   for(const k of['answered','correct','docCorrect','games','perfect','teams','wsDone'])o[k]=mx(L[k],R[k]);
+  o.tp={...(L.tp||{})};for(const k in (R.tp||{})){const a=o.tp[k]||[0,0],b=R.tp[k];if(b&&b[0]>a[0])o.tp[k]=b;}
   o.levels={...L.levels};for(const k in (R.levels||{}))o.levels[k]=mx(L.levels&&L.levels[k],R.levels[k]);
   o.stars={...L.stars};for(const k in (R.stars||{}))o.stars[k]=mx(L.stars&&L.stars[k],R.stars[k]);
   o.best={...(R.best||{}),...(L.best||{})};
