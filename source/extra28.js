@@ -95,6 +95,18 @@ window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#doc=([^
 async function extraAct(act,a){const id=a.dataset.id;switch(act){
   case 'exAck':doAck(id);return true;case 'exReadsXlsx':readsXlsx();return true;case 'exCompXlsx':compXlsx();return true;
   case 'exTbt':openTbt(id);return true;case 'exTbtPrint':if(TBT)printHtml(tbtHtml(TBT.d,TBT.pts,TBT.qs));return true;case 'exTbtShare':tbtShare();return true;case 'exTbtNew':if(TBT){closeModal2();openTbt(TBT.d.id);}return true;
-  case 'exQr':openQr(id);return true;case 'exQrPrint':{const d=S.docs.find(x=>x.id===id);if(d)printHtml(posterHtml(d));return true;}case 'exQrImg':qrImg(id);return true;}return false;}
+  case 'exView':ownerView(id,a.dataset.p);return true;case 'exQr':openQr(id);return true;case 'exQrPrint':{const d=S.docs.find(x=>x.id===id);if(d)printHtml(posterHtml(d));return true;}case 'exQrImg':qrImg(id);return true;}return false;}
 setTimeout(()=>{RD=ACC.reads||{};myReads(true);},2500);
 setInterval(()=>{if(document.visibilityState==='visible'&&ROLE==='team')myReads();},90000);
+
+/* ---------- v2.9: owner in-app viewer (no download, no watermark) ---------- */
+async function ownerView(id,page){const d=S.docs.find(x=>x.id===id);if(!d)return;const f=await getFile(d);if(!f)return;const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name),isImg=/^image\//.test(f.type);
+  showModal2(`<div class="mhead"><b style="font-size:14px">${esc(d.title||f.name)}</b><button class="x" data-act="close2">✕</button></div><div class="small muted" style="margin:-4px 0 6px">${esc(d.docNo||'')}${d.rev?' · Rev '+esc(d.rev):''} · 👁 viewing inside the app</div>
+  <div id="vwBody" class="vwbody"><div class="small muted">Opening…</div></div><div class="btnrow"><button class="btn" data-act="fileOpen" data-id="${d.id}">📂 Open in phone app</button><button class="btn" data-act="fileDl" data-id="${d.id}">⬇ Download</button></div>`);
+  const box=$('#vwBody');
+  try{if(isPdf&&await initPdf()){const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;box.innerHTML=`<div class="small muted">${pdf.numPages} page${pdf.numPages===1?'':'s'}</div>`;
+      const W=Math.min(900,box.clientWidth||340);for(let p=1;p<=pdf.numPages;p++){if(!document.body.contains(box))return;const pg=await pdf.getPage(p);const v1=pg.getViewport({scale:1});const sc=(W/v1.width)*Math.min(2,window.devicePixelRatio||1);const vp=pg.getViewport({scale:sc});
+        const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.className='vwpage';cv.dataset.p=p;box.appendChild(cv);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;if(page&&p===+page)cv.scrollIntoView({block:'start'});}return;}
+    if(isImg){const url=URL.createObjectURL(f);box.innerHTML=`<img src="${url}" class="vwpage" alt="">`;return;}
+    const t=await readText(f);box.innerHTML=t?`<div class="small muted">Text view (formatting not shown). Use 📂 Open for the original layout.</div><div class="vwtext">${esc(t.replace(/\f/g,'\n\n— page —\n\n')).replace(/\n/g,'<br>')}</div>`:'<div class="small muted">This file type can\'t be shown in the app. Use 📂 Open.</div>';}
+  catch(e){console.warn(e);box.innerHTML='<div class="small bad">Could not show this file here. Use 📂 Open.</div>';}}
