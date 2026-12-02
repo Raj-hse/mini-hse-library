@@ -95,7 +95,7 @@ window.addEventListener('hashchange',()=>{const m=location.hash.match(/^#doc=([^
 async function extraAct(act,a){const id=a.dataset.id;switch(act){
   case 'exAck':doAck(id);return true;case 'exReadsXlsx':readsXlsx();return true;case 'exCompXlsx':compXlsx();return true;
   case 'exTbt':openTbt(id);return true;case 'exTbtPrint':if(TBT)printHtml(tbtHtml(TBT.d,TBT.pts,TBT.qs));return true;case 'exTbtShare':tbtShare();return true;case 'exTbtNew':if(TBT){closeModal2();openTbt(TBT.d.id);}return true;
-  case 'exView':ownerView(id,a.dataset.p);return true;case 'exQr':openQr(id);return true;case 'exQrPrint':{const d=S.docs.find(x=>x.id===id);if(d)printHtml(posterHtml(d));return true;}case 'exQrImg':qrImg(id);return true;}return false;}
+  case 'exLib':S.lib.catType='';S.lib.q='';go('lib');return true;case 'exShared':S.lib.catType='__sh';S.lib.q='';go('lib');return true;case 'exView':ownerView(id,a.dataset.p);return true;case 'exQr':openQr(id);return true;case 'exQrPrint':{const d=S.docs.find(x=>x.id===id);if(d)printHtml(posterHtml(d));return true;}case 'exQrImg':qrImg(id);return true;}return false;}
 setTimeout(()=>{RD=ACC.reads||{};myReads(true);},2500);
 setInterval(()=>{if(document.visibilityState==='visible'&&ROLE==='team')myReads();},90000);
 

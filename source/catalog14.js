@@ -52,12 +52,12 @@ async function removeCatalog(){if(!CAT)return;if(!(await confirmBox('Remove the 
 /* ---- browse ---- */
 function renderCatalog(){const L=S.lib;if(!CAT){L.folder=null;return render();}const types=[...new Set(CAT.docs.map(d=>d.type))];const ft=L.catType||'';
   const q=(L.q||'').toLowerCase().trim();const toks=q.split(/\s+/).filter(Boolean);
-  let list=catDocs().filter(d=>(!ft||d.type===ft)&&(!toks.length||toks.every(t=>[d.title,d.docNo,d.type,d.dept,d.rev].join(' ').toLowerCase().includes(t))));
+  const shd=d=>!!(d.fileId||(typeof GR==='object'&&GR[d.cid]));const nSh=catDocs().filter(shd).length;let list=catDocs().filter(d=>(!ft||(ft==='__sh'?shd(d):d.type===ft))&&(!toks.length||toks.every(t=>[d.title,d.docNo,d.type,d.dept,d.rev].join(' ').toLowerCase().includes(t))));
   list.sort((a,b)=>(a.type+(a.dept||'')+(a.docNo||a.title)).localeCompare(b.type+(b.dept||'')+(b.docNo||b.title),undefined,{numeric:true}));
   main.innerHTML=`<div class="crumb">${curProject()?'<button class="btn sm" data-act="libBack">‹ Folders</button>':''}<b>👥 Team catalogue</b></div>
   <div class="panel catbanner"><div><b>${esc(CAT.from||'HSE Coordinator')}</b>${CAT.project&&CAT.project.name?' · '+esc((CAT.project.code?CAT.project.code+' · ':'')+CAT.project.name):''}</div><div class="small muted">${CAT.docs.length} documents · updated ${fmtTs(CAT.created)} · 📂 = you can open · 🙋 = ask for it</div></div>
   <div class="toolbar"><input id="cq" class="search" type="search" placeholder="🔍 Search titles and inside documents…" value="${esc(L.q||'')}"></div>
-  <div class="seg"><button class="${!ft?'on':''}" data-act="catType" data-t="">All (${CAT.docs.length})</button>${types.map(t=>`<button class="${ft===t?'on':''}" data-act="catType" data-t="${esc(t)}">${fIcon(t)} ${esc(t)} (${CAT.docs.filter(d=>d.type===t).length})</button>`).join('')}</div>
+  <div class="seg"><button class="${!ft?'on':''}" data-act="catType" data-t="">All (${CAT.docs.length})</button>${ROLE==='team'?`<button class="${ft==='__sh'?'on':''}" data-act="catType" data-t="__sh">📂 Shared with me (${nSh})</button>`:''}${types.map(t=>`<button class="${ft===t?'on':''}" data-act="catType" data-t="${esc(t)}">${fIcon(t)} ${esc(t)} (${CAT.docs.filter(d=>d.type===t).length})</button>`).join('')}</div>
   <div class="cattable">${list.length?list.map(d=>`<div class="catrow"><div class="catmain" data-act="catDet" data-id="${d.cid}"><div class="title">${esc(d.title)}</div><div class="meta">${esc(d.docNo||'No doc no.')} · Rev ${esc(d.rev||'-')} · ${esc(d.type)}${d.dept?' › '+esc(d.dept):''}${d.issueDate?' · '+fmtDate(d.issueDate):''}</div></div>
     <div class="catbtn">${chip(isExpiring(d)?'Expiring soon':effStatus(d))}${catBtn(d)}</div></div>`).join(''):`<div class="card empty small">${q.length>=3?'No titles match. See the matches found inside documents below.':'No documents match.'}</div>`}</div>
   <div id="ftCat"></div>
