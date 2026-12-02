@@ -137,6 +137,7 @@ body.appnav .homefab:active{transform:scale(.9)}body.appnav.athome .homefab{disp
 body.appnav main{padding-bottom:96px}
 .lawhead{display:flex;gap:12px;align-items:center;color:#fff;border-radius:16px;padding:14px;margin:8px 0}.lawhead h2{margin:0;font-size:18px;color:#fff}.lawic{font-size:34px}.lawtag{font-size:12px;opacity:.9;font-weight:600}
 .lawsec summary{cursor:pointer;padding:2px 0}.lawsec ul{margin:8px 0 2px;padding-left:20px}.lawsec li{margin:5px 0;line-height:1.45}.lawhit{cursor:pointer}mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}html.dark mark{background:#7a6212}
+.vwconf{color:#d50000;font-weight:800;font-size:12px;text-align:center;margin-top:6px;letter-spacing:.2px}.wmwrap{position:relative;overflow:hidden}.wmlayer{position:absolute;inset:-60%;transform:rotate(-30deg);display:flex;flex-wrap:wrap;gap:34px 46px;align-content:flex-start;pointer-events:none;opacity:.08;color:#c62828;font-weight:600;font-size:12px;white-space:nowrap;gap:60px 70px}
 .cattable{display:flex;flex-direction:column;gap:6px}.catrow{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.catmain{flex:1;min-width:0;cursor:pointer}.catbtn{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .projrow{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .projrow.on{border:2px solid var(--navy);background:#EAF2F9}
@@ -301,6 +302,7 @@ body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}h
 const APP_VERSION='0.1', APP_STAGE='TEST';
 const AUTO_DEMO=false;
 const CHANGELOG=[
+ ['2.5','02-Dec-2026',['📥 Requests and sharing now happen inside the app: when an officer taps 🙋 Request, it appears in your Settings › Team sharing (red badge on the Team icon). Tap ✅ Share and the procedure opens in their app as 📂 Open, view only, with no file sent on WhatsApp. You can revoke it any time.','🔖 Every shared or catalogue document now shows a watermark with the viewer\'s name, email, date and time across each page (it appears in any screenshot), plus a red line: CONFIDENTIAL DOCUMENT – NOT TO BE SHARED OUTSIDE OUR ORGANIZATION.']],
  ['2.4','01-Dec-2026',['⚖️ New Qatar Law section (app icon): plain-English summaries with article numbers you can read and search offline. Includes the NEW Traffic Law No. 19 of 2026 (in force 19 Dec 2026), the Labour Law with the 2026 amendments, minimum wage, safety and work-injury rules, and the heat stress decision. Team members get it too.']],
  ['2.3','01-Dec-2026',['🎨 Themes: choose Day, Night or Auto (follows your phone), 8 colour themes, and a background picture: built-in designs or your own photo. Settings › Theme & appearance.','📱 Library folders and Games now use the same app-style icons as the home screen. Red badges show expired or expiring documents in each folder.']],
  ['2.2','01-Dec-2026',['📱 Phone-style app icons on the Dashboard: Library, Upload, Scan, Search, Tracker, Calendar, Games, Excel, JHA Register, Team, Backup and Settings, one tap each. Red badges show what needs attention (expiring documents, overdue programs, backup due).','🏠 The bottom bar is replaced by a Home button: on any page, tap 🏠 (bottom right) to go back to the app icons.']],
@@ -559,7 +561,7 @@ function appGridHtml(badges){return `<div class="appgrid">${APPS.map(([k,n,c1,c2
 function appGo(k){switch(k){case 'lib':go('lib');break;case 'up':S.lib.folder=null;go('lib');setTimeout(()=>{const i=$('#bulkIn');if(i)i.click();},120);break;case 'scan':startScan();break;
   case 'search':{const q=$('#dq');if(q){q.scrollIntoView({block:'center'});q.focus();}break;}case 'trk':go('trk');break;case 'cal':go('cal');break;case 'game':go('game');break;case 'xlsx':exportChoice();break;case 'reg':registerChoice();break;
   case 'team':S.openSec='Team sharing';go('set');break;case 'backup':S.openSec='Backup & sync';go('set');break;case 'law':S.law.id=null;go('law');break;case 'set':go('set');break;}}
-function renderDash(){const docs=liveDocs();const st={Current:0,'Under review':0,Expired:0,Superseded:0};docs.forEach(d=>st[effStatus(d)]++);
+function renderDash(){setTimeout(()=>loadRequests(),60);const docs=liveDocs();const st={Current:0,'Under review':0,Expired:0,Superseded:0};docs.forEach(d=>st[effStatus(d)]++);
   const expiring=docs.filter(isExpiring);const active=docs.length-st.Superseded;
   const tiles=[['Active documents',active,'','all'],['Current',st.Current,'ok','Current'],['Under review',st['Under review'],'rev','Under review'],[`Expiring ≤ ${maxAlert()} days`,expiring.length,'warn','Expiring'],['Expired',st.Expired,'bad','Expired'],['Superseded',st.Superseded,'old','Superseded']];
   const attention=docs.filter(d=>effStatus(d)==='Expired'||isExpiring(d)).sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate));
@@ -570,7 +572,7 @@ function renderDash(){const docs=liveDocs();const st={Current:0,'Under review':0
   const types=Object.entries(byType).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...types.map(x=>x[1]));
   const lastB=Math.max(S.dev.lastFull||0,S.dev.lastQuick||0);const bOld=docs.length&&(!lastB||Date.now()-lastB>7*864e5);
   main.innerHTML=`<h1>Dashboard <span class="muted" style="font-size:14px;font-weight:500">· ${esc(projLabel(curProject()))}</span></h1>
-  ${appGridHtml({trk:attention.length,cal:over.length,backup:bOld?1:0})}
+  ${appGridHtml({trk:attention.length,cal:over.length,backup:bOld?1:0,team:RQ_PEND.length})}
   <form id="dashSearch" class="toolbar" style="margin-bottom:12px"><input id="dq" class="search" type="search" placeholder="🔎 Search inside all documents, e.g. spark potential work permit"><button class="btn primary" type="submit">Search</button></form>
   ${docs.length===0&&progs.length===0?`<div class="card empty"><div style="font-size:30px">📚</div><b>This project's library is empty</b><p class="small">Add your documents in <b>Library</b> (tip: do it on your PC first), then use <b>Settings › Full backup</b> and restore on your phone.</p><button class="btn primary" data-act="newDoc">＋ Add first document</button></div><div style="height:14px"></div>`:''}
   <div class="tiles">${tiles.map(x=>`<button class="tile ${x[2]}" data-act="goTrk" data-tab="${x[3]}"><div class="n">${x[1]}</div><div class="l">${esc(x[0])}</div></button>`).join('')}</div>
@@ -1127,7 +1129,7 @@ async function cleanupOrphans(){const ref=new Set(S.docs.filter(d=>!d.deleted&&d
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]');
   if(a){e.stopPropagation();const act=a.dataset.act,id=a.dataset.id;
-    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
+    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
     switch(act){
       case 'updLater':{const u=$('#updBar');if(u)u.remove();setTimeout(showUpdateBanner,10*60e3);break;}
       case 'appGo':appGo(a.dataset.a);break;
@@ -1136,7 +1138,7 @@ document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]
       case 'libMore':S.lib.limit=(S.lib.limit||100)+100;drawLib();break;
       case 'revSave':saveReview();break;
       case 'catBuild':catBuilder();break;case 'catView':closeModal();S.lib.folder='__cat';S.view='lib';render();break;case 'catImport':$('#catIn').click();break;case 'catRemove':removeCatalog();break;
-      case 'catType':S.lib.catType=a.dataset.t;renderCatalog();break;case 'catDet':catDetail(id);break;case 'catOpen':catOpen(id);break;case 'catReq':catRequest(id);break;case 'catSave':catSave(id);break;
+      case 'catType':S.lib.catType=a.dataset.t;renderCatalog();break;case 'catDet':catDetail(id);break;case 'catOpen':catOpen(id);break;case 'catReq':catRequest(id);break;case 'catReqWa':catRequestWa(id);break;case 'catSave':catSave(id);break;
       case 'catShare':catShare(id);break;
       case 'toggleTeamDl':{const d={...D(),teamDl:!D().teamDl,updatedAt:Date.now()};await dbPut('docs',d);upsert(S.docs,d);toast(d.teamDl?'Team can download this file when you share a catalogue':'File will be “on request” in team catalogues');openDoc(d.id);break;}
       case 'revDupAll':{const v=a.dataset.v;REV.forEach(it=>{if(it.dup)it.action=(v==='replace'&&it.dup.batch)?'skip':v;});showReview(REV);break;}

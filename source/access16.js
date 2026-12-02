@@ -33,7 +33,7 @@ const fbErr=e=>{const c=(e&&e.code)||'';if(/permission/.test(c))return 'not allo
 /* ---- role ---- */
 async function loadAccess(){const r=await dbGet('kv','access');ACC=r?r.value:{};
   if(!ACC.role||ACC.v!==16){const was=ACC.role;if(AUTO_DEMO||S.projects.length||S.docs.length||S.dev.pinHash||was==='owner')ACC.role='owner';else{ACC.role='none';if(CAT){await dbDel('kv','catalog');CAT=null;}}ACC.v=16;delete ACC.approved;await saveAcc();}
-  ROLE=ACC.role;if(!ACC.board)ACC.board={};}
+  ROLE=ACC.role;if(!ACC.board)ACC.board={};GR=ACC.grants||{};MYRQ=ACC.myrq||{};}
 const saveAcc=()=>dbPut('kv',{key:'access',value:ACC});
 const catExpired=()=>!!(CAT&&CAT.validUntil&&Date.now()>CAT.validUntil);
 const teamOk=()=>ROLE==='team'&&!ACC.locked;
@@ -49,7 +49,7 @@ async function onAuthChange(u){
 async function verifyMember(fromSignIn){if(!FBU)return;let m;try{m=await fb().get('members/'+FBU.email);}catch(e){if(fbErr(e)==='no internet'){if(ROLE==='team'&&!ACC.locked)return;toast('No internet. Try again when online.',4000);return;}m=null;}
   if(!m){const was=ROLE==='team';ACC.role='none';ROLE='none';ACC.locked=false;ACC.denied=FBU.email;await saveAcc();if(was&&CAT){for(const d of CAT.docs)if(d.fileId)await dbDel('files','cat_'+d.fileId);await dbDel('kv','catalog');CAT=null;}try{await fb().signOut();}catch(e){}render();if(was)toast('Your access to the team library was removed.',6000);return;}
   const first=ROLE!=='team';ACC.role='team';ROLE='team';ACC.locked=false;ACC.denied='';ACC.email=FBU.email;ACC.name=m.name||FBU.name||FBU.email;ACC.canShare=!!m.canShare;
-  try{const k=await fb().get('team/key');if(k&&k.k)ACC.key=k.k;}catch(e){}await saveAcc();await cloudRestore();schedulePush(1500);setTimeout(()=>cloudCatalog(),300);if(first){S.view=CAT?'lib':'game';toast(`👋 Welcome ${ACC.name}`,3500);}render();}
+  try{const k=await fb().get('team/key');if(k&&k.k)ACC.key=k.k;}catch(e){}await saveAcc();await cloudRestore();schedulePush(1500);setTimeout(()=>{cloudCatalog();teamSync(true);},300);if(first){S.view=CAT?'lib':'game';toast(`👋 Welcome ${ACC.name}`,3500);}render();}
 
 /* ---- gate & team screens ---- */
 function teamRender(){const ok=teamOk();document.body.classList.toggle('team',ok);document.body.classList.toggle('gate',!ok);
@@ -105,6 +105,7 @@ function teamPanelHtml(){if(!AUTH_READY)return '<div class="small muted" style="
   return `<div class="small" style="margin-top:8px">✅ Signed in as owner <b>${esc(FBU.email)}</b> <button class="btn sm" data-act="axSignOut">Sign out</button></div>
   <div class="small" style="margin-top:10px;font-weight:600">👥 Invited (${L?L.length:'…'})</div><div class="small muted">Documents open <b>view only</b> for your team. Tap 👁 View only to let a person save and share (⬇↗ ON).</div>
   ${L===null?'<div class="small muted">Loading…</div>':L.length?`<div class="aplist">${L.sort((a,b)=>(a.name||'').localeCompare(b.name||'')).map(x=>`<div class="aprow"><div><b>${esc(x.name||x.id)}</b><div class="small muted">${esc(x.id)} · ${last(x.id)}</div></div><div class="btnrow" style="margin:0;flex-wrap:nowrap"><button class="btn sm ${x.canShare?'primary':''}" data-act="axShareTog" data-id="${esc(x.id)}" title="Can save and share documents">${x.canShare?'⬇↗ ON':'👁 View only'}</button><button class="btn sm danger" data-act="axDel" data-id="${esc(x.id)}">Remove</button></div></div>`).join('')}</div>`:'<div class="small muted">Nobody invited yet.</div>'}
+  ${requestsHtml()}
   <div class="btnrow"><button class="btn" data-act="axInvite">➕ Invite</button>${L&&L.length?'<button class="btn" data-act="axInvMsg">↗ Send invite message</button>':''}</div>`;}
 async function loadTeamList(force){if(!isOwnerUser())return;if(TEAM_LIST&&!force)return;try{TEAM_LIST=(await fb().list('members'));}catch(e){TEAM_LIST=TEAM_LIST||[];toast('Team list: '+fbErr(e),4000);}if(S.view==='set')render();}
 function parseInvites(text){const out=[];for(const line of String(text).split(/\n/)){const m=line.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);if(!m)continue;let name=line.slice(0,m.index).replace(/[|·\-–—:,\t]+\s*$/,'').replace(/^\s*[|·\-–—\d.)]+\s*/,'').replace(/\s*\(.*?\)\s*$/,'').trim();out.push({email:lc(m[0]),name:name||m[0].split('@')[0]});}return out;}
