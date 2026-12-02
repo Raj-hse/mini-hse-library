@@ -125,7 +125,7 @@ async function renderGames(){if(!G.st)await loadG();stopGameTimers();if(S.gv)ret
   ${docAdminHtml()}
   <div class="panel gcard daily"><div><b>📅 Daily challenge</b><div class="small muted">5 mixed questions, new every day. Keep your streak going!</div></div>${dailyDone?'<span class="chip ok">✓ Done today</span>':'<button class="btn primary" data-act="gDaily">Play</button>'}</div>
   <div class="panel jpanel"><h3 style="margin-top:0">🗺️ Safety Saga <span class="small muted" style="font-weight:400">· ${J_MAX} levels · ${J_NW} worlds</span></h3>
-   ${journeyHeader()}
+   ${journeyHeader()}${typeof presListHtml==='function'?presListHtml():''}
    ${src==='docs'&&!dq?`<div class="small warn" style="margin:6px 0">No questions from your documents yet, so quiz levels use the built-in questions.</div>`:''}
    ${journeyMapHtml()}
    <div class="small muted" style="margin-top:6px">Tap a level to play. Each level is a different game, with a 👑 boss at the end of every world. Pass with ★ to unlock the next level. Questions come from: <b>${SRC_LBL[src]}</b>.</div>
@@ -133,7 +133,7 @@ async function renderGames(){if(!G.st)await loadG();stopGameTimers();if(S.gv)ret
   ${boardHtml(src)}
   <h3 id="gBadgesH">Badges</h3><div class="badges">${BADGES.map(b=>`<div class="badge ${G.st.badges.includes(b[0])?'got':''}" title="${esc(b[3])}"><span>${b[1]}</span><b>${esc(b[2])}</b><span class="small muted">${esc(b[3])}</span></div>`).join('')}</div>
   <h3>Questions</h3><div class="panel"><div class="small">Built-in: <b>${QE_BANK.length}</b> QatarEnergy (from public QatarEnergy documents, each with its reference) · <b>${GEN_BANK.length}</b> general HSE &amp; Qatar law · <b>${dq}</b> questions and <b>${dt}</b> key words from your documents in this project (all pages read)${G.st.hidden.length?` · ${G.st.hidden.length} hidden`:''}.</div>
-   <div class="small muted" style="margin-top:4px">QatarEnergy questions come from QP-REG-S-001 Rev 3 (2009) and the Dukhan PTW guideline IMD-SFT-GDL-009. Your site procedures may differ: hide any question that doesn't match, and add your own procedures so the app makes questions from them.</div>
+   <div class="small muted" style="margin-top:4px">QatarEnergy questions come from QP-REG-S-001 Rev 3 (2009, QP HSE Regulations for Contractors). Your site procedures may differ: hide any question that doesn't match, and add your own procedures so the app makes questions from them.</div>
    <div class="btnrow"><button class="btn sm" data-act="gBank">Browse / hide questions</button><button class="btn sm" data-act="gBankX">Export questions to Excel</button>${nDocFile?`<button class="btn sm primary" data-act="gReadDocs">📚 Read my documents (${nDocFile})</button>`:''}</div></div>`;
   const tm=$('#gTimer');if(tm)tm.onchange=async()=>{G.st.timerOn=tm.checked;await saveG();};const sn=$('#gSnd');if(sn)sn.onchange=async()=>{G.st.sound=sn.checked;await saveG();if(sn.checked)tone(784,0,0.25);};const fx=$('#gFx');if(fx)fx.onchange=async()=>{G.st.fx=fx.checked;await saveG();};setTimeout(scrollJourney,60);}
 function gHead(title,extra){return `<div class="crumb"><button class="btn sm" data-act="gBack">‹ Games</button><b>${title}</b><span style="flex:1"></span>${extra||''}</div>`;}
