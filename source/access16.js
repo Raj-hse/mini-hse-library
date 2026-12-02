@@ -132,12 +132,18 @@ const totStars=st=>Object.values(st.stars||{}).reduce((a,b)=>a+(b||0),0);
 let pushT=null;function schedulePush(ms){clearTimeout(pushT);pushT=setTimeout(pushProgress,ms||2500);}
 async function pushProgress(){if(!FBU||!G.st)return;if(!(ROLE==='owner'?isOwnerUser():teamOk()))return;const p={email:FBU.email,name:myName(),lv:G.st.levels,st:totStars(G.st),jl:J().lv,js:jStarsTotal(),c:G.st.correct,b:G.st.badges.length,ans:G.st.answered,tp:G.st.tp||{},t:Date.now()};
   const sig=JSON.stringify([p.lv,p.st,p.jl,p.js,p.c,p.b,p.name,G.st.games,G.st.answered,G.st.lastDaily,(G.st.flash&&JSON.stringify(G.st.flash).length)||0]);if(ACC.lastPush===sig)return;try{p.save=JSON.stringify(G.st);p.saveAt=Date.now();await fb().set('progress/'+FBU.uid,p);delete p.save;ACC.lastPush=sig;ACC.board[FBU.uid]=p;await saveAcc();}catch(e){console.warn('push',e);}}
+/* security: data written by team members is cleaned before it is shown */
+const sNum=(v,mx)=>{v=Number(v);return isFinite(v)&&v>=0?Math.min(Math.floor(v),mx||1e7):0;};const sStr=(v,n)=>String(v==null?'':v).slice(0,n||80);
+function sanBoard(p){const o={email:sStr(p.email,120),name:sStr(p.name,60),st:sNum(p.st),jl:Math.max(1,sNum(p.jl,J_MAX)),js:sNum(p.js),c:sNum(p.c),b:sNum(p.b,999),ans:sNum(p.ans),t:sNum(p.t,9e15),lv:{},tp:{}};
+  if(p.lv&&typeof p.lv==='object')for(const k of Object.keys(p.lv).slice(0,20))o.lv[sStr(k,20)]=sNum(p.lv[k],999);
+  if(p.tp&&typeof p.tp==='object')for(const k of Object.keys(p.tp).slice(0,120)){const a=p.tp[k];if(Array.isArray(a))o.tp[sStr(k,60)]=[sNum(a[0]),sNum(a[1])];}
+  if(typeof p.save==='string'&&p.save.length<600000)o.save=p.save;return o;}
 async function refreshBoard(force){if(!FBU)return;if(!force&&Date.now()-BOARD_AT<25000)return;BOARD_AT=Date.now();
   try{const [pr,mem]=await Promise.all([fb().list('progress'),fb().list('members')]);const ok=new Set(mem.map(m=>m.id).concat(OWNER_EMAIL));const nb={};
-    for(const p of pr)if(ok.has(p.email)){const m=mem.find(x=>x.id===p.email);nb[p.id]={...p,name:p.email===OWNER_EMAIL?p.name:((m&&m.name)||p.name)};}
+    for(const p of pr)if(ok.has(p.email)){const m=mem.find(x=>x.id===p.email);nb[p.id]=sanBoard({...p,name:p.email===OWNER_EMAIL?p.name:((m&&m.name)||p.name)});}
     const changed=JSON.stringify(nb)!==JSON.stringify(ACC.board);ACC.board=nb;await saveAcc();if(changed&&S.view==='game'&&!S.gv)renderGames();}catch(e){console.warn('board',e);}}
 setInterval(()=>{if(S.view==='game'&&!S.gv&&document.visibilityState==='visible')refreshBoard();},30000);
-function boardList(){const L=[];const meId=FBU?FBU.uid:'me';for(const k in (ACC.board||{}))if(k!==meId)L.push({id:k,...ACC.board[k]});
+function boardList(){const L=[];const meId=FBU?FBU.uid:'me';for(const k in (ACC.board||{}))if(k!==meId)L.push({id:k,...sanBoard(ACC.board[k]||{})});
   L.push({id:meId,name:myName(),lv:G.st.levels,st:totStars(G.st),jl:J().lv,js:jStarsTotal(),c:G.st.correct,t:Date.now(),me:true});return L;}
 async function shareBoard(){const L=boardList().sort((a,b)=>(b.jl||1)-(a.jl||1)||(b.js||0)-(a.js||0));
   const msg=`🏆 HSE Safety Saga – team board\n`+L.map((x,i)=>`${['🥇','🥈','🥉'][i]||(i+1)+'.'} ${x.name} – Level ${x.jl||1} (${jWorld(Math.ceil((x.jl||1)/10))[1]} ${jWorld(Math.ceil((x.jl||1)/10))[0]}) · ⭐ ${x.js||0}`).join('\n');

@@ -34,7 +34,7 @@ async function readsXlsx(){await loadReadsAll(true);const rows=(RDALL||[]).slice
 const TOPIC_NM={PTW:'Permit to Work (PTW)',LOTO:'Lock-out Tag-out (LOTO)'};
 const rating=p=>p>=80?'Competent':p>=60?'Needs practice':'Training needed';
 async function compXlsx(){await refreshBoard(true);const B=ACC.board||{};const meId=FBU?FBU.uid:'me';const ppl=[];
-  for(const k in B){if(k===meId)continue;const p=B[k];let tp=p.tp,ans=p.ans,cor=p.c;if(!tp&&p.save){try{const s=JSON.parse(p.save);tp=s.tp;ans=s.answered;cor=s.correct;}catch(e){}}ppl.push({name:p.name||p.email,email:p.email||'',jl:p.jl||1,js:p.js||0,ans:ans||0,cor:cor||0,tp:tp||{},t:p.t});}
+  for(const k in B){if(k===meId)continue;const p=B[k];let tp=p.tp,ans=p.ans,cor=p.c;if(!tp&&p.save){try{const s=JSON.parse(p.save);tp=s.tp;ans=s.answered;cor=s.correct;}catch(e){}}const z=sanBoard({tp,ans,c:cor});ppl.push({name:sStr(p.name||p.email,60),email:sStr(p.email,120),jl:sNum(p.jl)||1,js:sNum(p.js),ans:z.ans,cor:z.c,tp:z.tp,t:sNum(p.t,9e15)});}
   ppl.push({name:myName(),email:FBU?FBU.email:'',jl:J().lv,js:jStarsTotal(),ans:G.st.answered,cor:G.st.correct,tp:G.st.tp||{},t:Date.now()});
   ppl.sort((a,b)=>a.name.localeCompare(b.name));const pc=(c,n)=>n?Math.round(c/n*100):'';
   const s1=ppl.map(p=>{const v=pc(p.cor,p.ans);return {tone:v===''?'none':v>=80?'ok':v>=60?'warn':'bad',v:[p.name,p.email,p.jl,p.js,p.ans,p.cor,v,v===''?'Not played':rating(v),p.t?fmtTs(p.t):'']};});

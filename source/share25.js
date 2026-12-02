@@ -15,7 +15,7 @@ async function teamSync(force){if(ROLE!=='team'||!teamOk()||!FBU)return;if(!forc
     const seen=ACC.grSeen||{};const fresh=Object.keys(ng).filter(k=>!seen[k]);
     const changed=JSON.stringify(Object.keys(ng).sort())!==JSON.stringify(Object.keys(GR).sort())||JSON.stringify(nr)!==JSON.stringify(MYRQ);
     GR=ng;MYRQ=nr;ACC.grants=ng;ACC.myrq=nr;fresh.forEach(k=>seen[k]=1);ACC.grSeen=seen;await saveAcc();
-    if(fresh.length)toast(`📄 ${fresh.length===1?esc(ng[fresh[0]].title||'A document'):fresh.length+' documents'} shared with you. Tap 📂 Open in the catalogue.`,6000);
+    if(fresh.length)toast(`📄 ${fresh.length===1?String(ng[fresh[0]].title||'A document'):fresh.length+' documents'} shared with you. Tap 📂 Open in the catalogue.`,6000);
     if(changed&&S.view==='lib')render();}catch(e){console.warn('teamSync',e);}}
 async function requestInApp(cid){const d=catDoc(cid);if(!d||!FBU)return false;
   try{await fb().set(rqPath(FBU.email,cid),{cid,title:d.title||'',docNo:d.docNo||'',rev:d.rev||'',type:d.type||'',name:ACC.name||FBU.email,email:FBU.email,at:Date.now(),status:'pending'});
