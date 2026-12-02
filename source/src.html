@@ -303,6 +303,7 @@ body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}h
 const APP_VERSION='0.1', APP_STAGE='TEST';
 const AUTO_DEMO=false;
 const CHANGELOG=[
+ ['2.7','02-Dec-2026',['🔗 PC → phone made simple: create a project with the same name or code on the PC, upload there, take a Full backup and restore it on the phone with Merge. The documents go straight into your existing phone project, with no second project and nothing deleted.']],
  ['2.6','02-Dec-2026',['📂 The Library now opens on your folders first, each with its own icon (🚧 Safety Signages, 🦺 JHA, ⚠️ Risk Assessment and more). New folders get a matching icon automatically. Smart upload moved below the folders.','🔍 Tap the search box and choose which folder to search: All folders, or one folder only. Search covers titles and the text inside documents in that folder.']],
  ['2.5','02-Dec-2026',['📥 Requests and sharing now happen inside the app: when an officer taps 🙋 Request, it appears in your Settings › Team sharing (red badge on the Team icon). Tap ✅ Share and the procedure opens in their app as 📂 Open, view only, with no file sent on WhatsApp. You can revoke it any time.','🔖 Every shared or catalogue document now shows a watermark with the viewer\'s name, email, date and time across each page (it appears in any screenshot), plus a red line: CONFIDENTIAL DOCUMENT – NOT TO BE SHARED OUTSIDE OUR ORGANIZATION.']],
  ['2.4','01-Dec-2026',['⚖️ New Qatar Law section (app icon): plain-English summaries with article numbers you can read and search offline. Includes the NEW Traffic Law No. 19 of 2026 (in force 19 Dec 2026), the Labour Law with the 2026 amendments, minimum wage, safety and work-injury rules, and the heat stress decision. Team members get it too.']],
@@ -1107,7 +1108,7 @@ async function doRestore(files,mode){let pw='';const locked=[];for(const f of fi
   try{for(let fi=0;fi<files.length;fi++){let f=files[fi];if(locked[fi]){setProgress(3,`File ${fi+1}/${files.length}: unlocking…`);f=await unlockFile(f,pw);}await restoreOne(f,fi===0?mode:'merge',agg,fi,files.length);}
     await cleanupOrphans();requestPersist();setProgress(100);
     let missing=0;for(const d of allLiveDocs())if(d.fileId&&!(await dbCount('files',d.fileId)))missing++;
-    showModal2(`<h3 style="margin-top:0">✅ Restore complete</h3><div class="kv"><div>Backup files</div><div>${files.length}</div><div>New documents</div><div>${agg.add}</div><div>Updated documents</div><div>${agg.upd}</div><div>Files restored</div><div>${agg.nf}</div><div>Programs added/updated</div><div>${agg.padd}</div></div>
+    showModal2(`<h3 style="margin-top:0">✅ Restore complete</h3><div class="kv"><div>Backup files</div><div>${files.length}</div><div>New documents</div><div>${agg.add}</div><div>Updated documents</div><div>${agg.upd}</div><div>Files restored</div><div>${agg.nf}</div><div>Programs added/updated</div><div>${agg.padd}</div></div>${agg.pm?`<p class="small">🔗 Project matched by name/code: documents were added to your existing project on this device.</p>`:''}
     ${missing?`<p class="warn small">${missing} document file(s) are not on this device yet${agg.kind==='quick'?' (a Quick backup has no files)':''}. Restore the Full backup${S.lastPartsOf?' parts':''} to get them.</p>`:''}<div class="btnrow"><button class="btn primary" data-act="close2">OK</button></div>`);render();}
   catch(e){console.error(e);closeModal2();toast('Restore failed: '+e.message,6000);render();}}
 async function restoreOne(file,mode,agg,fi,fn){const pre=fn>1?`File ${fi+1}/${fn}: `:'';
@@ -1116,14 +1117,17 @@ async function restoreOne(file,mode,agg,fi,fn){const pre=fn>1?`File ${fi+1}/${fn
     else data=JSON.parse(await file.text());
     if(!data||data.app!=='MiniHSELibrary')throw new Error('This file is not a Mini HSE Library backup');
     if(mode==='replace'){for(const s of ['docs','programs','files','projects'])await dbClear(s);S.docs=[];S.programs=[];S.projects=[];S.dev.activeProject=null;}
-    agg.kind=data.kind;const L=new Map(S.docs.map(d=>[d.id,d]));let add=0,upd=0,nf=0;const inc=data.docs||[];let i=0;
+    const PM=new Map();if(mode==='merge'){const nm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');const lps=S.projects.filter(p=>!p.deleted);
+      for(const bp of data.projects||[]){if(bp.deleted||S.projects.some(p=>p.id===bp.id))continue;const lp=lps.find(p=>(bp.code&&p.code&&nm(p.code)===nm(bp.code))||(nm(p.name)&&nm(p.name)===nm(bp.name)));if(lp)PM.set(bp.id,lp.id);}}
+    const remap=x=>PM.has(x.projectId)?{...x,projectId:PM.get(x.projectId)}:x;agg.pm=(agg.pm||0)+PM.size;
+    agg.kind=data.kind;const L=new Map(S.docs.map(d=>[d.id,d]));let add=0,upd=0,nf=0;const inc=(data.docs||[]).map(remap);let i=0;
     for(const d of inc){i++;const l=L.get(d.id);if(!l||(d.updatedAt||0)>(l.updatedAt||0)){if(l&&l.fileId&&l.fileId!==d.fileId)await dbDel('files',l.fileId);await dbPut('docs',d);L.set(d.id,d);l?upd++:add++;}
       const c=L.get(d.id);if(!c.deleted&&c.fileId&&!(await dbCount('files',c.fileId))){const zf=zip&&zip.file('files/'+c.fileId);if(zf){const b=await zf.async('blob');await dbPut('files',{id:c.fileId,blob:new Blob([b],{type:c.fileType||''}),name:c.fileName,type:c.fileType,size:b.size});nf++;}}
       setProgress(10+i/Math.max(1,inc.length)*80,`${pre}Restoring documents ${i}/${inc.length}`);}
     agg.add+=add;agg.upd+=upd;agg.nf+=nf;
     S.docs=[...L.values()];
-    const PJ=new Map(S.projects.map(p=>[p.id,p]));for(const p of data.projects||[]){const l=PJ.get(p.id);if(!l||(p.updatedAt||0)>(l.updatedAt||0)){await dbPut('projects',p);PJ.set(p.id,p);}}S.projects=[...PJ.values()];
-    const P=new Map(S.programs.map(p=>[p.id,p]));let padd=0;for(const p of data.programs||[]){const l=P.get(p.id);if(!l||(p.updatedAt||0)>(l.updatedAt||0)){await dbPut('programs',p);P.set(p.id,p);padd++;}}S.programs=[...P.values()];agg.padd+=padd;
+    const PJ=new Map(S.projects.map(p=>[p.id,p]));for(const p of data.projects||[]){if(PM.has(p.id))continue;const l=PJ.get(p.id);if(!l||(p.updatedAt||0)>(l.updatedAt||0)){await dbPut('projects',p);PJ.set(p.id,p);}}S.projects=[...PJ.values()];
+    const P=new Map(S.programs.map(p=>[p.id,p]));let padd=0;for(const p of (data.programs||[]).map(remap)){const l=P.get(p.id);if(!l||(p.updatedAt||0)>(l.updatedAt||0)){await dbPut('programs',p);P.set(p.id,p);padd++;}}S.programs=[...P.values()];agg.padd+=padd;
     const st=data.settings||{};const uni=(a,b)=>{const r=[...(a||[])];(b||[]).forEach(x=>{if(!r.includes(x))r.push(x);});return r;};
     S.settings.docTypes=uni(S.settings.docTypes,st.docTypes);S.settings.departments=uni(S.settings.departments,st.departments);S.settings.folderAlert=Object.assign({},st.folderAlert||{},S.settings.folderAlert||{});if((st.updatedAt||0)>(S.settings.updatedAt||0)&&st.folderAlert)Object.assign(S.settings.folderAlert,st.folderAlert);S.settings.progTypes=uni(S.settings.progTypes,st.progTypes);if((st.updatedAt||0)>(S.settings.updatedAt||0)&&st.alertDays)S.settings.alertDays=st.alertDays;
     allLiveDocs().forEach(d=>{if(d.type&&!S.settings.docTypes.includes(d.type))S.settings.docTypes.push(d.type);});await saveSettings();
