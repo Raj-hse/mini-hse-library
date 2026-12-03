@@ -23,13 +23,13 @@ const WORLDS=[
  ['HSE Legends Hall','🏆','#fff3c4','#a67c00',['🏆','👑','⭐','🎖️']]];
 const J_TYPES={quiz:['❓','Quiz'],tf:['⚡','True or False'],match:['🔗','Match pairs'],un:['🔤','Unscramble'],mem:['🃏','Memory'],gw:['🔠','Guess the word'],spot:['⚠️','Spot the hazard'],boss:['👑','Boss level']};
 const J_PATTERN=['quiz','tf','match','quiz','un','mem','quiz','gw','spot','boss'];
-const J_MAX=500,J_LIVES=5,J_REFILL=15*60e3,J_NW=50;
-function jWorld(w){const b=WORLDS[(w-1)%WORLDS.length];const se=Math.floor((w-1)/WORLDS.length);return se?[b[0]+[' ',' II',' III'][se],b[1],b[2],b[3],b[4],se+1]:[b[0],b[1],b[2],b[3],b[4],1];}
+const J_MAX=100000,J_LIVES=5,J_REFILL=15*60e3,J_NW=10000;
+function jWorld(w){const b=WORLDS[(w-1)%WORLDS.length];const se=Math.floor((w-1)/WORLDS.length);return se?[b[0]+(['',' II',' III'][se]||' '+(se+1)),b[1],b[2],b[3],b[4],se+1]:[b[0],b[1],b[2],b[3],b[4],1];}
 function J(){if(!G.st)return {lv:1,stars:{},lives:J_LIVES,lifeAt:0};if(!G.st.j)G.st.j={lv:1,stars:{},lives:J_LIVES,lifeAt:0};return G.st.j;}
 function jCfg(l){const w=Math.ceil(l/10),type=J_PATTERN[(l-1)%10];const c={l,w,type,world:jWorld(w)};
   if(type==='quiz'){c.n=Math.min(12,5+Math.ceil(w/2));c.time=w>=3?Math.max(10,Math.round(32-w*1.2)):0;c.diff=Math.min(10,w);c.goal=`Answer ${c.n} questions${c.time?` · ${c.time}s each`:''}`;}
   else if(type==='boss'){c.n=w>30?15:w>10?12:10;c.diff=Math.min(10,w+1);c.time=Math.max(10,Math.round(28-w*0.5));c.goal=`Beat the boss: ${c.n} hard questions · ${c.time}s each · ${J_BOSS_PASS}% opens the next world`;}
-  else if(type==='tf'){c.time=w<=3?90:w<=10?75:60;c.goal_n=Math.min(20,4+w);c.maxLen=w<=5?130:w<=15?180:0;c.goal=`Get ${c.goal_n} right in ${c.time} seconds`;}
+  else if(type==='tf'){c.time=w<=3?90:w<=10?75:60;c.goal_n=Math.min(20,4+w);c.maxLen=w<=5?120:140;c.goal=`Get ${c.goal_n} right in ${c.time} seconds`;}
   else if(type==='spot'){c.goal='Spot the hazards in the picture';}
   else if(type==='match'){c.n=Math.min(8,4+Math.floor(w/3));c.goal=`Match ${c.n} pairs with few mistakes`;}
   else if(type==='mem'){c.n=Math.min(8,4+Math.floor(w/3));c.goal=`Find ${c.n} pairs in as few moves as possible`;}
@@ -51,7 +51,7 @@ async function jOpen(l){if(!G.st)await loadG();const c=jCfg(l),j=J(),st=j.stars[
   ${n>0?`<button class="btn primary jplay" data-act="gJPlay" data-l="${l}">▶ Play</button>`:`<div class="small warn" style="margin-top:10px">No lives left. Practise with flashcards while you wait, or come back in ${jNextLife()}.</div><button class="btn jplay" data-act="gFlash">📇 Flashcards</button>`}
   <div class="small muted" style="margin-top:6px">You lose a life only if you don't pass (no stars).</div></div>`);}
 async function jPlay(l){if(!G.st)await loadG();if(jLives()<=0){toast('No lives left. Next life in '+jNextLife(),4000);return;}closeModal();const c=jCfg(l);let src=curSrc();
-  if(c.type==='quiz'||c.type==='boss'){let qs=pickForLevel(src,c.diff,c.n);if(qs.length<4){src='mix';qs=pickForLevel('mix',c.diff,c.n);}if(qs.length<4){toast('Not enough questions yet.');return;}
+  if(c.type==='quiz'||c.type==='boss'){let qs=pickForLevel(src,c.diff,c.n);if(qs.length<4){toast(`Not enough questions in the ${SRC_LBL[src]||src} track yet. Add documents, or play another track.`,5000);return;}
     startQuiz({mode:'journey',jl:l,src,title:`${c.type==='boss'?'👑 Boss · ':''}Level ${l}`,questions:qs,time:c.time});return;}
   if(c.type==='tf'){startTF({time:c.time,maxLen:c.maxLen});S.gv.jl=l;S.gv.goal=c.goal_n;render();return;}
   if(c.type==='spot'){startSpot({jl:l});return;}
@@ -75,9 +75,9 @@ async function journeyEnd(v,pct){const l=v.jl,j=J(),c=jCfg(l);const stars=pct>=9
   S.gv.render=()=>{};S.gv.ended=true;if(stars)celebrate({l,stars,nextW,done:l===J_MAX});else sfxFail();}
 
 /* ---- the map ---- */
-function journeyHeader(){const j=J();return `<div class="jhead"><div><b>❤️ ${jLives()}/${J_LIVES}</b><span class="small muted">${jLives()<J_LIVES?'next in '+jNextLife():'full'}</span></div><div><b>⭐ ${jStarsTotal()}</b><span class="small muted">of ${J_MAX*3}</span></div><div><b>🏁 ${Math.min(j.lv,J_MAX)}</b><span class="small muted">of ${J_MAX} levels</span></div></div>`;}
+function journeyHeader(){const j=J();return `<div class="jhead"><div><b>❤️ ${jLives()}/${J_LIVES}</b><span class="small muted">${jLives()<J_LIVES?'next in '+jNextLife():'full'}</span></div><div><b>⭐ ${jStarsTotal()}</b><span class="small muted">stars</span></div><div><b>🏁 ${Math.min(j.lv,J_MAX)}</b><span class="small muted">level · no end ♾️</span></div></div>`;}
 let J_ALL=false;
-function journeyMapHtml(){const j=J(),W=340,GAP=88,BAN=96,BLOCK=10*GAP+BAN,NW=J_NW;const cw=Math.min(NW,Math.ceil(Math.min(j.lv,J_MAX)/10));
+function journeyMapHtml(){const j=J(),W=340,GAP=88,BAN=96,BLOCK=10*GAP+BAN,NW=Math.min(J_NW,Math.max(Math.ceil(Math.min(j.lv,J_MAX)/10),...boardList().map(p=>Math.ceil((p.jl||1)/10)))+1);const cw=Math.min(NW,Math.ceil(Math.min(j.lv,J_MAX)/10));
   const wFrom=J_ALL?1:Math.max(1,cw-1),wTo=J_ALL?NW:Math.min(NW,cw+1),NB=wTo-wFrom+1,H=BLOCK*NB+40;const pts=[];
   for(let l=(wFrom-1)*10+1;l<=wTo*10;l++){const w=Math.ceil(l/10)-wFrom,i=(l-1)%10;pts.push({l,x:Math.round(W/2+100*Math.sin(l*0.85)),y:H-30-w*BLOCK-BAN-40-i*GAP});}
   let d=`M${pts[0].x},${pts[0].y}`;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],my=(a.y+b.y)/2;d+=` C${a.x},${my} ${b.x},${my} ${b.x},${b.y}`;}
@@ -96,7 +96,7 @@ function journeyMapHtml(){const j=J(),W=340,GAP=88,BAN=96,BLOCK=10*GAP+BAN,NW=J_
       ${unl&&!boss?`<circle cx="${p.x+r-3}" cy="${p.y-r+3}" r="10" fill="#fff" stroke="${wc}" stroke-width="1.5"/><text x="${p.x+r-3}" y="${p.y-r+7}" class="jti">${J_TYPES[c.type][0]}</text>`:''}
       ${unl?`<text x="${p.x}" y="${p.y+r+15}" class="mst"><tspan class="${st>0?'on':''}">★</tspan><tspan class="${st>1?'on':''}">★</tspan><tspan class="${st>2?'on':''}">★</tspan></text>`:''}${boss&&unl?`<text x="${p.x}" y="${p.y+r+29}" class="jbl">Level ${l}</text>`:''}</g>${av}`;}).join('');
   const pl=a=>a.slice(0,4).map(x=>esc(x.name.split(' ')[0])+' ('+(x.jl||1)+')').join(', ')+(a.length>4?` +${a.length-4}`:'');
-  return `${!J_ALL&&wTo<NW?`<div class="jcap">🔒 ${NW-wTo} more world${NW-wTo===1?'':'s'} ahead (up to Level ${J_MAX})${ahead.length?` · 👥 ahead: ${pl(ahead)}`:''}</div>`:''}<div class="jmap" id="jmap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:440px;margin:0 auto">${bg}<path d="${d}" class="mroad"/><path d="${d}" class="mdash"/>${deco}${ban}${nodes}</svg></div>${behind.length&&!J_ALL?`<div class="jcap">👥 behind: ${pl(behind)}</div>`:''}<div style="text-align:center;margin-top:6px"><button class="btn sm" data-act="gJAll">${J_ALL?'Show my area only':'🗺️ Show all '+NW+' worlds'}</button></div>`;}
+  return `${!J_ALL&&wTo<NW?`<div class="jcap">🔒 More worlds ahead · learning never ends ♾️${ahead.length?` · 👥 ahead: ${pl(ahead)}`:''}</div>`:''}<div class="jmap" id="jmap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:440px;margin:0 auto">${bg}<path d="${d}" class="mroad"/><path d="${d}" class="mdash"/>${deco}${ban}${nodes}</svg></div>${behind.length&&!J_ALL?`<div class="jcap">👥 behind: ${pl(behind)}</div>`:''}<div style="text-align:center;margin-top:6px"><button class="btn sm" data-act="gJAll">${J_ALL?'Show my area only':'🗺️ Show all reached worlds'}</button></div>`;}
 function scrollJourney(){const m=$('#jmap');if(!m)return;const c=m.querySelector('.jn.cur')||[...m.querySelectorAll('.jn:not(.lock)')].pop();if(!c)return;const r=c.getBoundingClientRect(),mr=m.getBoundingClientRect();m.style.scrollBehavior='auto';m.scrollTop+=r.top-mr.top-m.clientHeight/2+30;m.style.scrollBehavior='';}
 setInterval(()=>{const h=document.querySelector('.jhead');if(h&&S.view==='game'&&!S.gv)h.outerHTML=journeyHeader();},1000);
 

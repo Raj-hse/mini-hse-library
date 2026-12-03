@@ -132,7 +132,7 @@ async function delMember(email){if(!(await confirmBox(`Remove ${email}? They los
 /* ---- automatic progress & live board ---- */
 const totStars=st=>Object.values(st.stars||{}).reduce((a,b)=>a+(b||0),0);
 let pushT=null;function schedulePush(ms){clearTimeout(pushT);pushT=setTimeout(pushProgress,ms||2500);}
-async function pushProgress(){if(!FBU||!G.st)return;if(!(ROLE==='owner'?isOwnerUser():teamOk()))return;const p={email:FBU.email,name:myName(),lv:G.st.levels,st:totStars(G.st),jl:J().lv,js:jStarsTotal(),c:G.st.correct,b:G.st.badges.length,ans:G.st.answered,tp:G.st.tp||{},t:Date.now()};
+async function pushProgress(){if(!FBU||!G.st)return;if(!(ROLE==='owner'?isOwnerUser():teamOk()))return;const p={email:FBU.email,name:myName(),lv:G.st.levels,st:totStars(G.st),jl:(G.st.jt&&G.st.jt.mix?G.st.jt.mix.lv:J().lv),js:(G.st.jt&&G.st.jt.mix?Object.values(G.st.jt.mix.stars||{}).reduce((x,y)=>x+(y||0),0):jStarsTotal()),c:G.st.correct,b:G.st.badges.length,ans:G.st.answered,tp:Object.assign({},G.st.tp||{},window.JTPX||{}),t:Date.now()};
   const sig=JSON.stringify([p.lv,p.st,p.jl,p.js,p.c,p.b,p.name,G.st.games,G.st.answered,G.st.lastDaily,(G.st.flash&&JSON.stringify(G.st.flash).length)||0]);if(ACC.lastPush===sig)return;try{p.save=JSON.stringify(G.st);p.saveAt=Date.now();await fb().set('progress/'+FBU.uid,p);delete p.save;ACC.lastPush=sig;ACC.board[FBU.uid]=p;await saveAcc();}catch(e){console.warn('push',e);}}
 /* security: data written by team members is cleaned before it is shown */
 const sNum=(v,mx)=>{v=Number(v);return isFinite(v)&&v>=0?Math.min(Math.floor(v),mx||1e7):0;};const sStr=(v,n)=>String(v==null?'':v).slice(0,n||80);

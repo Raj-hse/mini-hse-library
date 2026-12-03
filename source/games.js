@@ -1,7 +1,10 @@
 /* ===== HSE GAMES ENGINE ===== */
 const mkQ=(r,src)=>({id:r[0],src,topic:r[1],lvl:r[2],q:r[3],a:r[4],w:r[5],ex:r[6],ref:r[7],s:r[8]||''});
 const QE_BANK=QE_ROWS.map(r=>mkQ(r,'QE')),GEN_BANK=GEN_ROWS.map(r=>mkQ(r,'GEN'));
-const SRC_LBL={mix:'Mixed',gen:'General HSE',qe:'QatarEnergy',docs:'My documents'};
+const SRC_LBL={mix:'Mixed',gen:'General HSE',qe:'QatarEnergy',docs:'My documents',neb:'NEBOSH'};
+const hasNeb=()=>{try{return docQuestions().some(q=>q.neb);}catch(e){return false;}};
+function dqTag(d){const h=[d.type,d.dept,d.title,d.fileName].join(' ');if(!/nebosh|\bigc\b|\bidip\b/i.test(h))return '';return /idip|diploma/i.test(h)?'NEBOSH IDip':/\bigc\b|international\s*general/i.test(h)?'NEBOSH IGC':'NEBOSH';}
+const dqIsStudy=d=>/study|q\s*&\s*a|question\s*(and|&)\s*answer/i.test([d.type,d.dept,d.title].join(' '));
 const LEVEL_NAMES=['Beginner','Starter','Learner','Aware','Competent','Skilled','Proficient','Advanced','Expert','Master'];
 const G={st:null,docCache:null,docKey:'',timer:null};
 const GDEF={levels:{mix:1,gen:1,qe:1,docs:1},stars:{},best:{},answered:0,correct:0,docCorrect:0,streak:0,lastDaily:'',badges:[],hidden:[],timerOn:true,flash:{},games:0,perfect:0,teams:0,wsDone:0};
@@ -16,7 +19,7 @@ function stopGameTimers(){if(G.timer){clearInterval(G.timer);G.timer=null;}}
 const STOP=new Set('about above after again against shall should would could their there these those which while where whilst within without being other under until before during every through between because following including include includes provide provided ensure ensures required require requires according section page procedure document revision approved prepared reviewed project contractor company personnel person persons people activity activities where applicable general however always never shall must also such only than then they them this that with from have been will into onto your more most less used using use upon each when what whom whose very same both either neither around along among across against towards toward behind below beside besides beyond inside outside further number dated date issue issued title rev'.split(' '));
 let DT={key:'',terms:[]};
 function docTerms(){const docs=dqDocs();const key=dqKeyOf(docs);if(DT.key===key)return DT.terms;
-  const ready=docs.every(d=>DQ.per['v2:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]);if(!ready){docQuestions();if(!docs.every(d=>DQ.per['v2:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]))return DT.terms||[];}
+  const ready=docs.every(d=>DQ.per['v3:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]);if(!ready){docQuestions();if(!docs.every(d=>DQ.per['v3:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]))return DT.terms||[];}
   const cnt={},ctx={};const kw=new Set(DOC_KW);
   for(const d of docs){const p=dqOne(d);for(const w in p.wc){cnt[w]=(cnt[w]||0)+p.wc[w];if(!ctx[w]&&p.wctx[w])ctx[w]={s:p.wctx[w],d};}}
   const words=Object.keys(cnt).filter(w=>ctx[w]&&(kw.has(w)||kw.has(w.replace(/s$/,''))||cnt[w]>=3)).sort((a,b)=>(kw.has(b)?1000:0)+cnt[b]-((kw.has(a)?1000:0)+cnt[a])).slice(0,300);
@@ -50,23 +53,39 @@ function dqGood(s){if(!s)return false;s=s.trim();if(s.length<40||s.length>190)re
   if(w.filter(x=>/^[A-Z]/.test(x)).length>w.length*.45)return false;if(/\b(this|these|the said) (procedure|document|plan|manual|standard|guideline|section)\b/i.test(s))return false;return true;}
 function dqText(d){let t=d.text||'';const m=t.slice(Math.floor(t.length*.3)).search(/\n\s*(APPENDIX|APPENDICES|ANNEX(URE)?|ATTACHMENT)S?\b/i);if(m>=0)t=t.slice(0,Math.floor(t.length*.3)+m);return t;}
 const dqSkipDoc=d=>/dukhan|appendix|annex|attachment/i.test((d.title||'')+' '+(d.docNo||''));
-function dqOne(d){const ck='v2:'+d.id+':'+(d.updatedAt||0)+':'+(d.text||'').length;if(DQ.per[ck])return DQ.per[ck];
+function dqOne(d){const ck='v3:'+d.id+':'+(d.updatedAt||0)+':'+(d.text||'').length;if(DQ.per[ck])return DQ.per[ck];
   if(dqSkipDoc(d)){return DQ.per[ck]={qs:[],cand:[],defs:[],acr:[],norms:new Set(),wc:{},wctx:{},d,lab:docLabel(d),ref:'',type:d.type,id:d.id,n:0};}
-  const ref=(d.docNo?d.docNo+(d.rev?' Rev '+d.rev:''):'')+(d.docNo?' — ':'')+d.title;const lab=docLabel(d);
+  const ref=(d.docNo?d.docNo+(d.rev?' Rev '+d.rev:''):'')+(d.docNo?' — ':'')+d.title;const tag=dqTag(d);const lab=tag?tag+' · '+docLabel(d):docLabel(d);
   const txt=dqText(d);let sents=splitSentences(txt).map(x=>x.replace(/^\s*(?:\d+(?:\.\d+)*\.?\)?\s+)?(?:[A-Z][A-Z&\/-]+\s+){1,6}(?=[A-Z][a-z])/,'').replace(/^\s*\d+(?:\.\d+)*\.?\)?\s+/,'').trim()).filter(dqGood);const prio=sents.filter(s=>NUM_RE.test(s)||/\b(shall|must|required|minimum|maximum|not be|prohibited|only|ensure|responsible)\b/i.test(s));
   sents=prio.concat(sents).filter((s,i,a)=>a.indexOf(s)===i);const qs=[],seen=new Set(),norms=new Set(),cand=[],defs=[],acr=[];
   const wc={},wctx={};for(const s of sents){norms.add(dqNorm(s));const ws=s.match(/\b[A-Za-z]{5,11}\b/g)||[];for(const w0 of ws){const w=w0.toLowerCase();if(STOP.has(w))continue;wc[w]=(wc[w]||0)+1;if(!wctx[w]&&s.length<=200)wctx[w]=s;}}
-  for(let i=0;i<sents.length&&qs.length<260;i++){const s=sents[i];const ns=dqNorm(s);if(seen.has(ns))continue;seen.add(ns);
+  const CAP=Math.max(260,Math.min(2500,Math.round(sents.length*0.9)));for(let i=0;i<sents.length&&qs.length<CAP;i++){const s=sents[i];const ns=dqNorm(s);if(seen.has(ns))continue;seen.add(ns);
     const dm=s.match(DEF_RE);if(dm){const tt=dm[1].replace(/^(?:\d+(?:\.\d+)*\.?\s+)?(?:[A-Z]{3,}[A-Z ]*\s+)+(?=[A-Z][a-z])/,'').replace(/^\d+(?:\.\d+)*\.?\s+/,'').trim();if(tt.length>=3&&tt.split(' ').length<=6&&!/^(The|This|It|All|Each|Any)$/i.test(tt))defs.push({t:tt,def:dm[2].trim()});}
     const m=s.match(NUM_RE);let blank,wr,lvl;
     if(m){blank=m[0];wr=numDistractors(m[1],m[2]);lvl=3;}
     else{const ms=s.match(KW_RE);if(!ms)continue;blank=ms.sort((a,b)=>b.length-a.length)[0];const k=blank.toLowerCase().replace(/(es|s)$/,'').length>=3&&DOC_KW.includes(blank.toLowerCase().replace(/(es|s)$/,''))?blank.toLowerCase().replace(/(es|s)$/,''):blank.toLowerCase();
       const pl=blank.length>k.length;wr=shuffle(DOC_KW.filter(x=>x!==k.toLowerCase()&&!x.includes(' ')&&Math.abs(x.length-k.length)<5)).slice(0,3).map(x=>pl&&!x.endsWith('s')?x+(/(ch|sh|x)$/.test(x)?'es':'s'):x);if(/^[A-Z]/.test(blank))wr=wr.map(x=>x[0].toUpperCase()+x.slice(1));lvl=2;}
     if(wr.length<3)continue;
-    qs.push({id:'D:'+d.id+':'+i,src:'DOC',topic:d.type,lvl,q:'Fill in the blank:\n“'+s.replace(blank,'_____')+'”',a:blank,w:wr,ex:'From your document: '+lab,ref,s:s.replace(blank,'{A}')});
+    qs.push({id:'D:'+d.id+':'+i,src:'DOC',topic:d.type,lvl,q:'Fill in the blank:\n“'+s.replace(blank,'_____')+'”',a:blank,w:wr,ex:(tag?'From '+tag+': ':'From your document: ')+lab,ref,s:s.replace(blank,'{A}'),neb:tag||'',tag});
+    if(m&&s.length<=110&&i%2===0){const vs=wr.slice(0,3).map(x=>s.replace(blank,x));if(vs.every(x=>x!==s))qs.push({id:'C:'+d.id+':'+i,src:'DOC',topic:d.type,lvl:2,q:'Which statement is correct?',a:s,w:vs,ex:(tag?tag+': ':'')+lab,ref,s:'',neb:tag||'',tag});}
     if(cand.length<8&&s.length>40&&s.length<220)cand.push({s,ns,i});}
   let mm;const full=txt.slice(0,400000);ACR_RE.lastIndex=0;const seenA=new Set();while((mm=ACR_RE.exec(full))&&acr.length<15){const ab=mm[2];if(seenA.has(ab))continue;let ws=mm[1].trim().split(/\s+/);while(ws.length>1&&(ws[0][0]!==ab[0]||/^(The|A|An)$/.test(ws[0])))ws.shift();const nm=ws.join(' ');if(ws.length<2||ws[0][0]!==ab[0])continue;seenA.add(ab);acr.push({ab,nm});}
-  const r={qs,cand,defs:defs.slice(0,25),acr,norms,wc,wctx,d,lab,ref,type:d.type,id:d.id,n:sents.length};DQ.per[ck]=r;return r;}
+  if(dqIsStudy(d)){const st=dqStudy(d,txt,lab,ref,tag);qs.unshift(...st);}
+  const r={qs,cand,defs:defs.slice(0,25),acr,norms,wc,wctx,d,lab,ref,type:d.type,id:d.id,n:sents.length,tag};DQ.per[ck]=r;return r;}
+/* Study materials: read "Q: … / Ans: …" or numbered questions with a) b) c) d) options */
+function dqStudy(d,txt,lab,ref,tag){const L=String(txt).replace(/\r/g,'').split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);const items=[];let cur=null;
+  const qRe=/^(?:q(?:uestion)?\s*\.?\s*\d{0,3}\s*[:.)\-]\s*|\d{1,3}\s*[.)]\s+)(.{8,})$/i,aRe=/^(?:a(?:ns(?:wer)?)?\s*\.?\s*[:.)\-]|answer\s*(?:is)?\s*[:\-]?)\s*(.*)$/i,oRe=/^\(?([a-dA-D])\s*[).]\s+(.{1,140})$/;
+  for(const l of L){let m;if((m=l.match(aRe))&&cur&&!/^a\s*[).]\s/i.test(l)){cur.a=(m[1]||'').trim();cur.inA=true;continue;}
+    if(cur&&!cur.inA&&(m=l.match(oRe))){cur.o[m[1].toLowerCase()]=m[2].trim();continue;}
+    if((m=l.match(qRe))&&(/\?\s*$/.test(m[1])||/^q/i.test(l))){if(cur)items.push(cur);cur={q:m[1].trim(),o:{},a:'',inA:false};continue;}
+    if(cur){if(cur.inA){if(cur.a.length<400)cur.a+=(cur.a?' ':'')+l;}else if(!Object.keys(cur.o).length&&cur.q.length<220&&!/\?\s*$/.test(cur.q))cur.q+=' '+l;}}
+  if(cur)items.push(cur);const out=[];const shortA=items.filter(x=>x.a&&x.a.length<=90&&x.a.length>2&&!/^\(?[a-dA-D]\)?\.?$/.test(x.a.trim())).map(x=>x.a.replace(/[.;]\s*$/,''));
+  items.forEach((x,k)=>{if(!x.q||!x.a)return;const id='S:'+d.id+':'+k;const keys=Object.keys(x.o);const letter=(x.a.match(/^\(?([a-dA-D])\b[).]?/)||[])[1];
+    if(keys.length>=3&&letter&&x.o[letter.toLowerCase()]){const a=x.o[letter.toLowerCase()];out.push({id,src:'DOC',topic:d.type,lvl:2,q:x.q,a,w:keys.filter(c=>c!==letter.toLowerCase()).map(c=>x.o[c]).slice(0,3),ex:(tag?tag+' · ':'📖 Study materials · ')+lab,ref,s:'',neb:tag||'',tag:tag||'Study materials'});return;}
+    const a=x.a.replace(/^\(?[a-dA-D]\)\s*/,'').replace(/[.;]\s*$/,'');
+    if(a.length<=90){let w=shuffle(shortA.filter(y=>y!==a&&Math.abs(y.length-a.length)<=Math.max(12,a.length*0.7))).slice(0,3);if(w.length<3)w=w.concat(shuffle(shortA.filter(y=>y!==a&&!w.includes(y)))).slice(0,3);if(w.length===3){out.push({id,src:'DOC',topic:d.type,lvl:a.length<=40?1:2,q:x.q,a,w,ex:(tag?tag+' · ':'📖 Study materials · ')+lab,ref,s:'',neb:tag||'',tag:tag||'Study materials'});return;}}
+    out.push({id,src:'DOC',topic:d.type,lvl:2,q:x.q,a:a.slice(0,400),w:[],fl:1,ex:lab,ref,s:'',neb:tag||'',tag:tag||'Study materials'});});
+  return out;}
 function dqCombine(docs,parts){const out=[];const labels=[...new Set(parts.map(p=>p.lab))];const cnt=new Map();
   for(const p of parts)for(const c of p.cand){let n=0;for(const o of parts)if(o.norms.has(c.ns))n++;cnt.set(c.ns,n);}
   const uq=(arr,k)=>{const s=new Set();return arr.filter(x=>{const v=k(x).toLowerCase();if(s.has(v))return false;s.add(v);return true;});};
@@ -87,19 +106,20 @@ function docAdminHtml(){const all=liveDocs().filter(d=>effStatus(d)!=='Supersede
 function dqDocs(){return liveDocs().concat(catDocs()).filter(d=>d.text&&effStatus(d)!=='Superseded');}
 function dqKeyOf(docs){return S.dev.activeProject+'|'+docs.length+'|'+docs.reduce((m,d)=>Math.max(m,d.updatedAt||0),0)+'|'+docs.reduce((a,d)=>a+(d.text||'').length,0);}
 function docQuestions(){const docs=dqDocs();const key=dqKeyOf(docs);if(DQ.key===key&&DQ.all)return DQ.all;
-  const total=docs.reduce((a,d)=>a+d.text.length,0);const cached=docs.every(d=>DQ.per['v2:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]);
+  const total=docs.reduce((a,d)=>a+d.text.length,0);const cached=docs.every(d=>DQ.per['v3:'+d.id+':'+(d.updatedAt||0)+':'+d.text.length]);
   if(total<600000||cached){DQ.all=dqCombine(docs,docs.map(dqOne));DQ.key=key;G.docCache=DQ.all;return DQ.all;}
   if(DQ.buildKey!==key)dqBuild(docs,key);return DQ.all||[];}
 async function dqBuild(docs,key){DQ.buildKey=key;DQ.busy=true;DQ.done=0;DQ.total=docs.length;const parts=[];
   for(const d of docs){if(DQ.buildKey!==key)return;parts.push(dqOne(d));DQ.done++;const el=document.getElementById('dqProg');if(el)el.textContent=`${DQ.done}/${DQ.total}`;await new Promise(r=>setTimeout(r,0));}
   DQ.all=dqCombine(docs,parts);DQ.key=key;G.docCache=DQ.all;DQ.busy=false;DT.key='';if(S.view==='game'&&!S.gv)renderGames();}
 const dqBusy=()=>DQ.busy&&DQ.buildKey!==DQ.key;
-function pool(src){const h=new Set(G.st.hidden);let p=[];if(src==='gen'||src==='mix')p.push(...GEN_BANK);if(src==='qe'||src==='mix')p.push(...QE_BANK);if(src==='docs'||src==='mix')p.push(...docQuestions());return p.filter(q=>!h.has(q.id));}
+function pool(src,withFlash){const h=new Set(G.st.hidden);let p=[];if(src==='gen'||src==='mix')p.push(...GEN_BANK);if(src==='qe'||src==='mix')p.push(...QE_BANK);if(src==='docs'||src==='mix')p.push(...docQuestions());if(src==='neb')p.push(...docQuestions().filter(q=>q.neb));if(src==='study')p.push(...docQuestions().filter(q=>q.tag==='Study materials'));return p.filter(q=>!h.has(q.id)&&(withFlash||!q.fl));}
 let SEEN_S=null,SEEN_REF=null;
 function seenSet(){if(!G.st.seen)G.st.seen=[];if(!SEEN_S||SEEN_REF!==G.st.seen){SEEN_S=new Set(G.st.seen);SEEN_REF=G.st.seen;}return SEEN_S;}
 function markSeen(ids){if(!G.st)return;const s=seenSet();for(const id of ids)if(!s.has(id)){s.add(id);G.st.seen.push(id);}if(G.st.seen.length>9000){G.st.seen.splice(0,G.st.seen.length-9000);SEEN_S=null;}}
 function fresh(list,key,n){if(!G.st)return list;const s=seenSet();const un=list.filter(x=>!s.has(key(x)));if(un.length>=n)return un;const ids=new Set(list.map(key));G.st.seen=G.st.seen.filter(id=>!ids.has(id));SEEN_S=null;return list;}
-function pickForLevel(src,level,n){const p=fresh(pool(src),q=>q.id,n);const target=level<=3?1:level<=6?2:3;const by=d=>shuffle(p.filter(q=>q.lvl===d));
+const qLen=q=>String(q.q).length+Math.max(...[q.a,...(q.w||[])].map(x=>String(x).length));
+function pickForLevel(src,level,n){const all=pool(src);const lim=level<=3?130:level<=6?170:220;const sh=all.filter(q=>qLen(q)<=lim);const p=fresh(sh.length>=n*3?sh:all,q=>q.id,n);const target=level<=3?1:level<=6?2:3;const by=d=>shuffle(p.filter(q=>q.lvl===d));
   let out=by(target);if(out.length<n)out=out.concat(by(target===1?2:target===3?2:3));if(out.length<n)out=out.concat(by(target===1?3:1));const seenT=new Set();out=out.filter(q=>{const k=q.q.replace(/\s+/g,' ').toLowerCase();if(seenT.has(k))return false;seenT.add(k);return true;}).slice(0,n);markSeen(out.map(q=>q.id));return out;}
 const asMCQ=q=>({...q,opts:shuffle([q.a,...q.w.slice(0,3)])});
 function levelTime(level){return level<=3?0:Math.max(12,34-level*2);}
@@ -120,13 +140,13 @@ async function renderGames(){if(!G.st)await loadG();stopGameTimers();if(S.gv)ret
   <div class="appgrid gamegrid">${GI.map(([a,e,n],i)=>emoTile(a,'',e,n,a==='gDaily'&&dailyDone?'done ✓':'',TILE_PAL[i%TILE_PAL.length],a==='gDaily'&&!dailyDone?1:a==='hcStart'&&typeof hcPending==='function'?hcPending():0)).join('')}</div>
   <div class="gstats"><div><b>${G.st.correct}</b><span>correct answers</span></div><div><b>🔥 ${G.st.streak}</b><span>day streak</span></div><div><b>${G.st.badges.length}/${BADGES.length}</b><span>badges</span></div><div><b>${Math.round(G.st.answered?G.st.correct/G.st.answered*100:0)}%</b><span>accuracy</span></div></div>
   <div class="panel"><b>🎯 Play using</b><div class="small muted" style="margin:2px 0 6px">Applies to all games: quiz, daily challenge, True/False, word games and matching.</div>
-   <div class="seg" style="margin-bottom:0">${Object.entries(SRC_LBL).map(([k,v])=>`<button class="${src===k?'on':''}" data-act="gSrc" data-s="${k}">${k==='docs'?'📚 ':''}${v}</button>`).join('')}</div>
+   <div class="seg" style="margin-bottom:0">${Object.entries(SRC_LBL).filter(([k])=>k!=='neb'||hasNeb()).map(([k,v])=>`<button class="${src===k?'on':''}" data-act="gSrc" data-s="${k}">${k==='docs'?'📚 ':k==='neb'?'🎓 ':''}${v}</button>`).join('')}</div>
    ${dqBusy()?`<div class="small" style="margin-top:6px">⏳ Preparing questions from your documents… <b id="dqProg">${DQ.done}/${DQ.total}</b></div>`:src==='docs'?`<div class="small ${dq?'okc':'warn'}" style="margin-top:6px">${dq?`📚 ${dq} questions and ${dt} key words from your documents.`:'No questions from your documents yet: upload documents with readable text (not scans) in this project'+(nDocFile?', or tap “Read my documents” below.':'.')}</div>`:''}</div>
   ${ROLE==='owner'?docAdminHtml():''}
   <div class="panel gcard daily"><div><b>📅 Daily challenge</b><div class="small muted">5 mixed questions, new every day. Keep your streak going!</div></div>${dailyDone?'<span class="chip ok">✓ Done today</span>':'<button class="btn primary" data-act="gDaily">Play</button>'}</div>
-  <div class="panel jpanel"><h3 style="margin-top:0">🗺️ Safety Saga <span class="small muted" style="font-weight:400">· ${J_MAX} levels · ${J_NW} worlds</span></h3>
-   ${journeyHeader()}${typeof presListHtml==='function'?presListHtml():''}
-   ${src==='docs'&&!dq?`<div class="small warn" style="margin:6px 0">No questions from your documents yet, so quiz levels use the built-in questions.</div>`:''}
+  <div class="panel jpanel"><h3 style="margin-top:0">🗺️ Safety Saga <span class="small muted" style="font-weight:400">· one track per “Play using” option · no end ♾️</span></h3>
+   ${typeof jTrackBar==='function'?jTrackBar():''}${journeyHeader()}${typeof presListHtml==='function'?presListHtml():''}
+   ${src==='docs'&&!dq?`<div class="small warn" style="margin:6px 0">No questions from your documents yet. Add documents (with readable text) to play quiz levels in this track.</div>`:''}
    ${journeyMapHtml()}
    <div class="small muted" style="margin-top:6px">Tap a level to play. Each level is a different game, with a 👑 boss at the end of every world. Pass with ★ to unlock the next level. Questions come from: <b>${SRC_LBL[src]}</b>.</div>
    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gTimer" ${G.st.timerOn?'checked':''}> Timers on quiz levels</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gSnd" ${G.st.sound!==false?'checked':''}> 🔊 Sound</label><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gFx" ${G.st.fx!==false?'checked':''}> 🎉 Celebrations</label></div></div>
@@ -144,11 +164,11 @@ async function readDocsForGames(){const todo=liveDocs().filter(d=>d.fileId&&d.te
 /* ---- QUIZ (levels, daily, team, practice) ---- */
 function startQuiz(opts){const qs=opts.questions.map(asMCQ);S.gv={type:'quiz',...opts,qs,i:0,score:0,answers:[],picked:null,players:opts.players||null,turn:0,pscore:(opts.players||[]).map(()=>0),render:renderQuiz};render();}
 function renderQuiz(){const v=S.gv;stopGameTimers();if(v.i>=v.qs.length)return quizEnd();const q=v.qs[v.i];const ans=v.picked!==null;
-  const pl=v.players?v.players[v.i%v.players.length]:null;const tl=(!ans&&v.time&&G.st.timerOn)?v.time+Math.min(25,Math.round((String(q.q).length+q.opts.join('').length)/18)):0;
+  const pl=v.players?v.players[v.i%v.players.length]:null;const longQ=String(q.q).length>140||(String(q.q).length+q.opts.join('').length)>220;const tl=(!ans&&v.time&&G.st.timerOn&&!longQ)?v.time+Math.min(25,Math.round((String(q.q).length+q.opts.join('').length)/18)):0;
   main.innerHTML=gHead(esc(v.title),`<span class="small muted">${v.i+1}/${v.qs.length}</span>`)+`
   ${pl?`<div class="panel turn">👤 <b>${esc(pl)}</b>'s turn</div>`:''}
   <div class="qbar"><div style="width:${v.i/v.qs.length*100}%"></div></div>${tl?'<div class="tbar"><div id="tfill"></div></div><div class="small muted" id="tleft"></div>':''}
-  <div class="panel qcard"><div class="small muted">${esc(q.topic)} · ${q.src==='QE'?'🛢️ QatarEnergy':q.src==='DOC'?'📚 My documents':'📘 General'}</div><div class="qtext">${esc(q.q).replace(/\n/g,'<br>')}</div>
+  <div class="panel qcard"><div class="small muted">${esc(q.topic)} · ${q.src==='QE'?'🛢️ QatarEnergy':q.src==='DOC'?'📚 My documents':'📘 General'}${q.tag?` <span class="chip ${q.neb?'info':'ok'}" style="font-weight:700">${q.neb?'🎓 '+esc(q.tag):'📖 '+esc(q.tag)}</span>`:''}${longQ&&v.time&&!ans?' · ⏳ no timer, take your time':''}</div><div class="qtext">${esc(q.q).replace(/\n/g,'<br>')}</div>
   <div class="opts">${q.opts.map((o,k)=>{let c='';if(ans){if(o===q.a)c='right';else if(k===v.picked)c='wrong';}return `<button class="opt ${c}" ${ans?'disabled':''} data-act="gAns" data-k="${k}">${esc(o)}</button>`;}).join('')}</div>
   ${ans?`<div class="expl ${q.opts[v.picked]===q.a?'ok':'no'}"><b>${v.picked===-1?'⏰ Time is up.':q.opts[v.picked]===q.a?'✅ Correct!':'❌ Not quite.'}</b> ${esc(q.ex)}${q.ref?`<div class="small muted" style="margin-top:4px">📄 ${esc(q.ref)}</div>`:''}</div>
    <div class="btnrow"><button class="btn primary" data-act="gNext">${v.i+1<v.qs.length?'Next ›':'See results'}</button><button class="btn sm" data-act="gHide" data-id="${esc(q.id)}" title="Hide this question in future">🚫 Hide question</button></div>`:''}</div>`;
@@ -259,9 +279,9 @@ async function tapMem(k){const v=S.gv;const c=v.cards[k];if(v.lock||v.open.inclu
     else{v.lock=true;renderMem();setTimeout(()=>{if(S.gv===v){v.open=[];v.lock=false;renderMem();}},900);return;}}renderMem();}
 
 /* ---- FLASHCARDS ---- */
-function startFlash(deck){deck=deck||S.gDeck||({docs:'docs',gen:'gen',qe:'qe',mix:'qe'})[curSrc()];S.gDeck=deck;let cards;if(deck==='terms')cards=termsFor().map(t=>({id:'T:'+t[0],front:t[1],back:t[0],ref:t[3]||t[2]}));else cards=pool(deck).map(q=>({id:q.id,front:q.q,back:q.a,ex:q.ex,ref:q.ref}));
+function startFlash(deck){deck=deck||S.gDeck||({docs:'docs',gen:'gen',qe:'qe',mix:'qe'})[curSrc()];S.gDeck=deck;let cards;if(deck==='terms')cards=termsFor().map(t=>({id:'T:'+t[0],front:t[1],back:t[0],ref:t[3]||t[2]}));else cards=pool(deck,1).map(q=>({id:q.id,front:q.q,back:q.a,ex:q.ex,ref:q.ref}));
   const known=G.st.flash[deck]||[];cards=shuffle(cards.filter(c=>!known.includes(c.id))).concat(shuffle(cards.filter(c=>known.includes(c.id))));S.gv={type:'flash',deck,cards,i:0,flip:false,render:renderFlash};render();}
-function renderFlash(){const v=S.gv;const decks={qe:'QatarEnergy',gen:'General HSE',docs:'My documents',terms:'HSE words'};const known=(G.st.flash[v.deck]||[]).length;
+function renderFlash(){const v=S.gv;const decks={qe:'QatarEnergy',gen:'General HSE',docs:'My documents',terms:'HSE words'};if(pool('study',1).length)decks.study='📖 Study materials';if(pool('neb',1).length)decks.neb='🎓 NEBOSH';const known=(G.st.flash[v.deck]||[]).length;
   if(!v.cards.length){main.innerHTML=gHead('📇 Flashcards')+'<div class="card empty">No cards in this deck yet.</div>';return;}const c=v.cards[v.i%v.cards.length];
   main.innerHTML=gHead('📇 Flashcards',`<span class="small muted">Known ${known}/${v.cards.length}</span>`)+`<div class="seg">${Object.entries(decks).map(([k,n])=>`<button class="${v.deck===k?'on':''}" data-act="gFlashD" data-d="${k}">${n}</button>`).join('')}</div>
   <button class="fcard ${v.flip?'back':''}" data-act="gFlip">${v.flip?`<div class="fa">${esc(c.back)}</div>${c.ex?`<div class="small">${esc(c.ex)}</div>`:''}${c.ref?`<div class="small muted" style="margin-top:6px">📄 ${esc(c.ref)}</div>`:''}`:`<div>${esc(c.front).replace(/\n/g,'<br>')}</div><div class="small muted" style="margin-top:10px">Tap to see the answer</div>`}</button>
