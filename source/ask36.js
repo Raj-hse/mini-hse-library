@@ -117,26 +117,45 @@ const HSE_GLOSS={
 const ASK_STOP=new Set('what is the a an of for to in on at how do does should i we you me about explain define definition meaning means tell show give please which where when why are be can with and or procedure procedures document documents our app'.split(' '));
 function askNorm(q){return String(q||'').toLowerCase().replace(/[^a-z0-9\s\-\/]/g,' ').replace(/\s+/g,' ').trim();}
 function askTerms(q){return askNorm(q).split(' ').filter(w=>w.length>1&&!ASK_STOP.has(w));}
+const ASK_GENERIC=new Set('requirement requirements rule rules precaution precautions control controls measure measures step steps guideline guidelines responsibility responsibilities checklist list points need needed necessary safety safe'.split(' '));
+const askN=x=>String(x).toLowerCase().replace(/\b([a-z])\s(hall|ust|hould|nsure|one)\b/g,'$1$2').replace(/is(e|ed|es|ing|ation)\b/g,'iz$1');
+function askCore(q){const t=askTerms(q);const c=t.filter(w=>!ASK_GENERIC.has(w));return (c.length?c:t).map(w=>askN(w)).map(w=>w.length>6?w.slice(0,6):w);}
 function askGloss(q){const n=' '+askNorm(q)+' ';let best=null,bl=0;for(const k of Object.keys(HSE_GLOSS)){if(n.includes(' '+k+' ')&&k.length>bl){best=k;bl=k.length;}}if(!best){const t=askTerms(q).join(' ');if(HSE_GLOSS[t])best=t;}if(!best)return null;let v=HSE_GLOSS[best];if(typeof v==='string')v=HSE_GLOSS[v];return v||null;}
 const ASK_SENT={};
 function askDocs(){return ROLE==='team'?(typeof catDocs==='function'?catDocs():[]).map(d=>({...d,_cid:d.cid||d.id})):(typeof allLiveDocs==='function'?allLiveDocs():[]).filter(d=>typeof effStatus!=='function'||effStatus(d)!=='Superseded');}
-function askSearch(q){const terms=askTerms(q);if(!terms.length)return [];const phrase=terms.join(' ');const out=[];
-  for(const d of askDocs()){if(!d.text||d.text.length<50){const tl=((d.title||'')+' '+(d.docNo||'')).toLowerCase();if(terms.every(t=>tl.includes(t)))out.push({d,score:3,lines:[],page:0,title:true});continue;}
-    const key=(d.id||d.cid)+':'+d.text.length;let ss=ASK_SENT[key];if(!ss){let page=1;ss=ASK_SENT[key]=[];d.text.split('\f').forEach((pg,pi)=>{splitSentences(pg).forEach(s=>{if(s.length>=25&&s.length<=420)ss.push([s,s.toLowerCase(),pi+1]);});});}
-    const tl=((d.title||'')+' '+(d.docNo||'')).toLowerCase();const tb=terms.filter(t=>tl.includes(t)).length;let hits=[];
+function askSearch(q){const terms=askCore(q);if(!terms.length)return [];const phrase=askN(askTerms(q).filter(w=>!ASK_GENERIC.has(w)).join(' '));const out=[];
+  for(const d of askDocs()){if(!d.text||d.text.length<50){const tl=((d.title||'')+' '+(d.docNo||'')).toLowerCase();if(terms.every(t=>askN(tl).includes(t)))out.push({d,score:3,lines:[],page:0,title:true});continue;}
+    const key=(d.id||d.cid)+':'+d.text.length;let ss=ASK_SENT[key];if(!ss){let page=1;ss=ASK_SENT[key]=[];d.text.split('\f').forEach((pg,pi)=>{splitSentences(pg).forEach(s=>{if(s.length>=25&&s.length<=420)ss.push([s,askN(s),pi+1]);});});}
+    const tl=askN((d.title||'')+' '+(d.docNo||''));const tb=terms.filter(t=>tl.includes(t)).length;let hits=[];
     for(const [s,l,p] of ss){let n=0;for(const t of terms)if(l.includes(t))n++;if(!n)continue;if(terms.length>1&&n<Math.min(2,terms.length)&&!l.includes(phrase))continue;
       let sc=n*2+(l.includes(phrase)?4:0)+(/\b(means|is defined as|refers to|definition|shall|must|purpose)\b/.test(l)?2:0)+(new RegExp('^\\W*'+terms[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(l)?1:0);hits.push({s,p,sc});}
     if(!hits.length&&!tb)continue;hits.sort((a,b)=>b.sc-a.sc);const lines=hits.slice(0,2);out.push({d,score:(lines[0]?lines[0].sc:0)+tb*3+Math.min(5,hits.length*.5),lines,page:lines[0]?lines[0].p:0,count:hits.length});}
   return out.sort((a,b)=>b.score-a.score).slice(0,8);}
-function askHL(s,terms){let h=esc(s);for(const t of terms){if(t.length<3)continue;h=h.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>');}return h;}
+
+/* ---------- key requirements summary (points) ---------- */
+function askClean(s){let t=String(s).replace(/\s+/g,' ').trim();
+  t=t.replace(/\b([A-Za-z])\s(hall|ust|hould|nsure|one)\b/g,(m,a,b)=>a+b).replace(/\s-\s/g,'-').replace(/\s+([,.;:)])/g,'$1').replace(/\(\s+/g,'(');
+  t=t.replace(/^\s*(?:\d+(?:\.\d+)*\.?\)?\s+)?(?:[A-Z][A-Za-z&\/-]*\s+){0,5}?(?=(The|All|Each|Every|A|An|No|Only|Where|When|If|Before|During|After|Personnel|Workers?|Contractors?|Permit|It)\b)/,m=>/[a-z]/.test(m)&&m.split(' ').length>1&&!/\b(shall|must)\b/i.test(m)?'':m);
+  const w=t.split(' ');const key=x=>x.toLowerCase().replace(/is(e|ed|ing|ation)/g,'iz$1').replace(/[^a-z0-9]/g,'');for(let n=4;n>=1;n--){for(let i=0;i+2*n<=w.length;i++){const a=w.slice(i,i+n).map(key).join(' '),b=w.slice(i+n,i+2*n).map(key).join(' ');if(a&&a===b){w.splice(i+n,n);i--;}}}t=w.join(' ');
+  t=t.replace(/[,;:]\s*(and|or)?\s*$/i,'').replace(/\s+(and|or)$/i,'').trim();if(t&&!/[.!?)]$/.test(t))t+='.';return t.charAt(0).toUpperCase()+t.slice(1);}
+function askPoints(q){const terms=askCore(q);if(!terms.length)return [];const phrase=askN(askTerms(q).filter(w=>!ASK_GENERIC.has(w)).join(' '));const cands=[];
+  for(const d of askDocs()){if(!d.text||d.text.length<50)continue;const key=(d.id||d.cid)+':'+d.text.length;const ss=ASK_SENT[key];if(!ss)continue;
+    const head=terms[terms.length-1];const topicDoc=terms.length>1&&ss.some(x=>terms.every(t=>x[1].includes(t)));
+    for(const [s,l,p] of ss){if(!/\b(shall|must|should|ensure|required|not be|only|prohibited|minimum|maximum|at least)\b/.test(l))continue;let n=0;for(const t of terms)if(l.includes(t))n++;
+      if(n<Math.min(terms.length,2)&&!(phrase&&l.includes(phrase))&&!(topicDoc&&l.includes(head)))continue;if(s.length<40||s.length>330)continue;if(/\b(table|figure|appendix|annex)\b/i.test(s))continue;
+      cands.push({s:askClean(s),p,d,sc:n*2+(l.includes(phrase)?3:0)+(/\b(shall|must)\b/.test(l)?2:0)-(s.length>240?1:0)});}}
+  cands.sort((a,b)=>b.sc-a.sc);const tok=x=>new Set(x.toLowerCase().replace(/is(e|ed|ing)/g,'iz$1').split(/\W+/).filter(w=>w.length>3));const out=[];
+  for(const c of cands){const A=tok(c.s);if(A.size<4)continue;if(out.some(o=>{const B=o._t;let i=0;A.forEach(w=>{if(B.has(w))i++;});return i/Math.min(A.size,B.size)>=.6;}))continue;c._t=A;out.push(c);if(out.length>=60)break;}return out;}
+function askHL(s,terms){let h=esc(s);for(const t of terms){if(t.length<3)continue;h=h.replace(new RegExp('('+t.replace(/z/g,'[sz]').replace(/[.*+?^${}()|\]\\]/g,'\\$&')+'[a-z]*)','gi'),'<mark>$1</mark>');}return h;}
 let ASK={q:'',hist:[]};
 function renderAsk(){const sug=['What is a permit to work?','LOTO','Confined space entry','Hot work','Water analysis','Hydrotest','Heat stress','Scaffold tag','Gas test','Waste management'];
   main.innerHTML=`<h1>🤖 Ask HSE</h1><div class="small muted" style="margin:-4px 0 8px">Ask about any HSE topic. Answers come from ${ROLE==='team'?'the team procedures':'your procedures'} with the document name, plus a short general explanation.</div>
   <form id="askF" class="toolbar"><input id="askQ" class="search" type="search" placeholder="e.g. What is water analysis?" value="${esc(ASK.q)}" autocomplete="off"><button class="btn primary">Ask</button></form>
   <div class="scopechips" style="margin:8px 0">${sug.map(s=>`<button class="schip" data-act="askSug" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div><div id="askOut"></div>`;
   $('#askF').onsubmit=e=>{e.preventDefault();ASK.q=$('#askQ').value.trim();askRun();};if(ASK.q)askRun();}
-function askRun(){const q=ASK.q;const box=$('#askOut');if(!box||!q)return;const terms=askTerms(q);const g=askGloss(q);const R=askSearch(q);const topic=terms.join(' ')||q;
+function askRun(){const q=ASK.q;const box=$('#askOut');if(!box||!q)return;const terms=askCore(q);const g=askGloss(q);const R=askSearch(q);const topic=askTerms(q).join(' ')||q;
   let h='';if(g)h+=`<div class="card askg"><div class="small muted">📖 General meaning</div><b>${esc(g[0])}</b><div>${esc(g[1])}</div></div>`;
+  const pts=R.length?askPoints(q):[];if(pts.length)h+=`<div class="card askpts"><div style="font-weight:800;margin-bottom:4px">📋 Key requirements to ensure</div><div class="small muted" style="margin-bottom:4px">Summarised from your procedures. Always follow the full procedure and the permit.</div><ol>${pts.map(x=>`<li>${askHL(x.s,terms)} <span class="askref">${esc(x.d.docNo||x.d.title||'')}${x.p?' p.'+x.p:''}</span></li>`).join('')}</ol></div>`;
   if(R.length){h+=`<h3 style="margin:12px 2px 6px">📘 Found in ${R.length} document${R.length>1?'s':''} in this app</h3>`+R.map(r=>{const d=r.d;const lab=(d.docNo?esc(d.docNo)+(d.rev?' Rev '+esc(d.rev):'')+' · ':'')+esc(d.title||'');
     const btn=ROLE==='team'?(typeof catBtn==='function'?catBtn(d):''):`<button class="btn sm primary" data-act="exView" data-id="${esc(d.id)}" data-p="${r.page||''}">👁 View${r.page?' (page '+r.page+')':''}</button>`;
     return `<div class="card"><b>${lab}</b>${r.lines.length?r.lines.map(l=>`<div class="small askline">“${askHL(l.s,terms)}”${l.p?` <span class="muted">(p.${l.p})</span>`:''}</div>`).join(''):'<div class="small muted">Title matches; open the document for details.</div>'}${r.count>2?`<div class="small muted">${r.count} mentions in this document</div>`:''}<div class="btnrow">${btn}</div></div>`;}).join('');}
