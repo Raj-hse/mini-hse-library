@@ -330,6 +330,7 @@ body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}h
 const APP_VERSION='0.1', APP_STAGE='TEST';
 const AUTO_DEMO=false;
 const CHANGELOG=[
+ ['3.4','03-Dec-2026',['📷 My hazard pictures (HSE Coordinator): add your own site photos, tap to mark 10–15 hazards and type the hazard and control for each. They become Spot the Hazard pictures, and are sent to your team with the next team catalogue (encrypted, team only).','🖼️ 6 new busy scenes with 10–14 hazards each: Busy construction site, Plant shutdown area, Warehouse & loading bay, Refinery unit – live plant work, EPIC pipeline & tie-in works, Turnaround – column & exchanger.']],
  ['3.3','02-Dec-2026',['🎈 Bigger level celebration: big H-S-E letters drop in, balloons keep coming for about 15 seconds, and each balloon carries an H, S or E. Pop it to see the letter burst out with confetti. A counter shows how many you popped. It stays until you tap Continue.','🏆 Completing a world is different: “WORLD COMPLETE” gold banner, fireworks, a fanfare sound with drum roll, and the next world shown.']],
  ['3.2.2','02-Dec-2026',['📇 Flashcards are back for officers.','🧹 The “Questions” box at the bottom of the Games screen is removed for everyone. You (owner) still have it in the 📚 Questions icon, with Export to Excel. Officers never see it.']],
  ['3.2.1','02-Dec-2026',['🔒 Officers no longer see the question bank: the Questions list, Excel export, Flashcards (which show the answers) and the document tools are now for the HSE Coordinator only. Officers learn by reading the procedures and playing.']],
@@ -1185,7 +1186,7 @@ async function cleanupOrphans(){const ref=new Set(S.docs.filter(d=>!d.deleted&&d
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]');
   if(a){e.stopPropagation();const act=a.dataset.act,id=a.dataset.id;
-    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(act==='smartBack'){smartBack();return;}if(/^ex[A-Z]/.test(act)&&await extraAct(act,a))return;if(/^hz[A-Z]/.test(act)&&await hazardAct(act,a))return;if(/^(ch|tc)[A-Z]/.test(act)&&await socialAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
+    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(act==='smartBack'){smartBack();return;}if(/^ex[A-Z]/.test(act)&&await extraAct(act,a))return;if(/^hz[A-Z]/.test(act)&&await hazardAct(act,a))return;if(/^(ch|tc)[A-Z]/.test(act)&&await socialAct(act,a))return;if(/^mys[A-Z]/.test(act)&&await myScAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
     switch(act){
       case 'updLater':{const u=$('#updBar');if(u)u.remove();setTimeout(showUpdateBanner,10*60e3);break;}
       case 'appGo':appGo(a.dataset.a);break;

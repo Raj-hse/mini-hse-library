@@ -384,7 +384,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const APP_VERSION='3.4', APP_STAGE='TEST';
 const AUTO_DEMO=false;
 const CHANGELOG=[
- ['3.4','03-Dec-2026',['📷 My hazard pictures (HSE Coordinator): add your own site photos, tap to mark 10–15 hazards and type the hazard and control for each. They become Spot the Hazard pictures, and are sent to your team with the next team catalogue (encrypted, team only).','🖼️ 3 new busy scenes with 10–14 hazards each: Busy construction site, Plant shutdown area, Warehouse & loading bay.']],
+ ['3.4','03-Dec-2026',['📷 My hazard pictures (HSE Coordinator): add your own site photos, tap to mark 10–15 hazards and type the hazard and control for each. They become Spot the Hazard pictures, and are sent to your team with the next team catalogue (encrypted, team only).','🖼️ 6 new busy scenes with 10–14 hazards each: Busy construction site, Plant shutdown area, Warehouse & loading bay, Refinery unit – live plant work, EPIC pipeline & tie-in works, Turnaround – column & exchanger.']],
  ['3.3','02-Dec-2026',['🎈 Bigger level celebration: big H-S-E letters drop in, balloons keep coming for about 15 seconds, and each balloon carries an H, S or E. Pop it to see the letter burst out with confetti. A counter shows how many you popped. It stays until you tap Continue.','🏆 Completing a world is different: “WORLD COMPLETE” gold banner, fireworks, a fanfare sound with drum roll, and the next world shown.']],
  ['3.2.2','02-Dec-2026',['📇 Flashcards are back for officers.','🧹 The “Questions” box at the bottom of the Games screen is removed for everyone. You (owner) still have it in the 📚 Questions icon, with Export to Excel. Officers never see it.']],
  ['3.2.1','02-Dec-2026',['🔒 Officers no longer see the question bank: the Questions list, Excel export, Flashcards (which show the answers) and the document tools are now for the HSE Coordinator only. Officers learn by reading the procedures and playing.']],
@@ -6598,6 +6598,71 @@ HZ_SCENES.push(
       {x:56,y:270,r:18,t:'Lifting a box with a bent back',c:'Bend the knees, back straight, load close; use aids.',k:['lifting','back','manual handling']},
       {x:118,y:286,r:14,t:'Pallet truck left in the walkway',c:'Park equipment in marked areas; keep walkways clear.',k:['walkway','pallet','housekeeping']},
       {x:200,y:288,r:16,t:'Oil spill on the floor',c:'Clean spills immediately; use spill kit and signs.',k:['spill','slip','housekeeping']}]}
+);
+
+/* ===== v3.4: EPIC / oil & gas / refinery busy scenes ===== */
+const HX={
+ bgPlant:()=>`<rect width="400" height="300" fill="url(#hzSky)"/><g fill="#a9b8c6">${[[8,30,16,110],[30,60,12,80],[330,40,14,100],[350,70,30,70]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}"/>`).join('')}</g><rect x="382" y="14" width="6" height="126" fill="#90a4ae"/>${H.flame(385,14,.9)}<rect y="140" width="400" height="160" fill="url(#hzConc)"/><line x1="0" y1="140" x2="400" y2="140" stroke="#000" stroke-opacity=".12"/>`,
+ rad:(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="#ffd600" stroke="#222"/><circle cx="${x}" cy="${y}" r="1.8" fill="#222"/>${[0,120,240].map(a=>`<path d="M${x} ${y} L${x+8*Math.cos((a-30)*Math.PI/180)} ${y+8*Math.sin((a-30)*Math.PI/180)} A8 8 0 0 1 ${x+8*Math.cos((a+30)*Math.PI/180)} ${y+8*Math.sin((a+30)*Math.PI/180)} Z" fill="#222"/>`).join('')}`,
+ drain:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="#212121"/><ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="none" stroke="#757575" stroke-width="2"/>`,
+ pump:(x,y)=>`<rect x="${x}" y="${y}" width="70" height="8" fill="#455a64"/>${H.vcyl(x+4,y-22,22,22,'#1565c0',4)}<rect x="${x+26}" y="${y-16}" width="10" height="10" fill="#9e9e9e"/>${H.vcyl(x+36,y-24,30,24,'#2e7d32',4)}`,
+ basket:(x,y)=>`<rect x="${x}" y="${y}" width="34" height="16" fill="none" stroke="#ff8f00" stroke-width="3"/><line x1="${x+17}" y1="${y+16}" x2="${x+40}" y2="${y+90}" stroke="#ffb300" stroke-width="6"/><rect x="${x+20}" y="${y+88}" width="50" height="16" rx="4" fill="#ffb300"/><circle cx="${x+30}" cy="${y+106}" r="6" fill="#222"/><circle cx="${x+62}" cy="${y+106}" r="6" fill="#222"/>`};
+HZ_SCENES.push(
+ {id:'refunit',vh:300,title:'Refinery unit – live plant work',draw:()=>`${HX.bgPlant()}${H.vcyl(30,40,44,160,'#cfd8dc',12)}${[70,110,150].map(y=>`<rect x="26" y="${y}" width="52" height="4" fill="#90a4ae"/>`).join('')}
+  ${H.rack(110,96,270,104)}${H.hpipe(106,104,278,9)}${H.hpipe(106,124,278,9,'#a1887f')}${H.hpipe(106,144,278,7,'#90a4ae')}
+  <g stroke="#5c9bd6" stroke-width="3"><line x1="300" y1="96" x2="300" y2="56"/><line x1="370" y1="96" x2="370" y2="56"/></g><rect x="296" y="72" width="78" height="5" fill="#d4a017"/><line x1="300" y1="60" x2="334" y2="60" stroke="#e8590c" stroke-width="3"/>${P(352,72,{pose:'work',vest:1,s:.8})}${P(206,96,{pose:'walk',vest:1,s:.8})}
+  ${HX.pump(70,262)}${H.vapour(96,232)}${P(160,262,{pose:'kneel',tool:'torch',face:'shield'})}${H.sparks(178,236,1.4)}${HX.drain(192,268)}
+  ${H.hpipe(220,196,90,10,'#8d99a6')}${H.flange(258,190,22)}${H.sign(226,170,'LIVE LINE','#ff7043','#fff')}${P(252,262,{pose:'work',tool:'wrench',vest:1})}
+  ${P(318,262,{pose:'phone',phone:1,vest:1})}${P(372,270,{cig:true,vest:1})}${H.car(12,300,'#eeeeee')}${H.smoke(8,290,3,'#757575')}
+  ${H.gcyl(126,214,'#2e7d32',-5)}${H.gcyl(138,210,'#6d1b1b',12)}<path d="M120 286 C170 296 230 280 300 292" stroke="#111" stroke-width="3" fill="none"/>
+  <rect x="330" y="176" width="10" height="16" fill="#9e9e9e"/><path d="M340 182 l14 4 l-14 4z" fill="#ffeb3b" opacity=".8"/>${P(358,220,{pose:'work',gloves:false,face:false,s:.85})}`,
+  hz:[{x:162,y:226,r:16,t:'Hot work with sparks falling into an open drain',c:'Cover drains and sewers within the hot work area; fire watch and extinguisher.',k:['drain','hot work','sewer']},
+      {x:192,y:266,r:12,t:'Open drain not covered',c:'Seal/cover drains before hot work.',k:['drain','cover','sewer']},
+      {x:96,y:236,r:16,t:'Pump seal leaking vapour',c:'Stop the pump, isolate, gas test and report the leak.',k:['leak','pump','gas']},
+      {x:258,y:212,r:14,t:'Breaking a flange on a live line',c:'Isolate, depressurise, drain and lock out before breaking containment; permit.',k:['isolation','lockout','break']},
+      {x:206,y:66,r:14,t:'Walking on the pipe rack',c:'Use proper access/walkways; no walking on pipes.',k:['pipe rack','access','walk']},
+      {x:340,y:58,r:14,t:'Scaffold on the rack with missing guardrail',c:'Complete guardrails and toe boards; scaffold tagged.',k:['scaffold','guardrail']},
+      {x:318,y:226,r:16,t:'Mobile phone used in the process area',c:'Non-intrinsically safe phones only in permitted areas.',k:['mobile phone','hazardous area','ignition']},
+      {x:374,y:236,r:14,t:'Smoking in the unit',c:'No smoking except designated areas.',k:['smoking','ignition']},
+      {x:46,y:284,r:16,t:'Vehicle running inside the unit',c:'Vehicle entry permit, spark arrestor, engine off in the unit.',k:['vehicle','permit','spark']},
+      {x:132,y:192,r:14,t:'Gas cylinders standing loose',c:'Cylinders upright and chained.',k:['cylinder','secured','upright']},
+      {x:236,y:286,r:14,t:'Hose across the walkway',c:'Route hoses off walkways or use crossovers.',k:['hose','walkway','trip']},
+      {x:352,y:188,r:14,t:'Opening a sample point with no gloves or face shield',c:'Chemical gloves, face shield; stand to the side of the outlet.',k:['sample','face shield','chemical']}]},
+ {id:'pipeline',vh:300,title:'EPIC pipeline & tie-in works',draw:()=>`${H.out(130,{sky:1})}<rect y="130" width="400" height="170" fill="url(#hzSand)"/><line x1="200" y1="10" x2="400" y2="60" stroke="#222" stroke-width="1.4"/><line x1="200" y1="14" x2="400" y2="64" stroke="#222" stroke-width="1.4"/><line x1="380" y1="20" x2="380" y2="140" stroke="#7a5c3a" stroke-width="4"/>
+  <rect x="0" y="200" width="400" height="34" fill="#8b6b45"/><rect x="0" y="200" width="400" height="5" fill="#6e5234"/><path d="M0 200 Q40 176 90 200 Z" fill="#a3825a"/>${H.hpipe(0,222,400,10,'#455a64')}
+  <g transform="translate(250 196)"><rect x="0" y="-26" width="60" height="22" rx="6" fill="#f2b705"/><rect x="0" y="-26" width="60" height="22" rx="6" fill="url(#hzShV)"/><rect x="-4" y="-6" width="68" height="8" rx="4" fill="#333"/><line x1="8" y1="-24" x2="-20" y2="-110" stroke="#f2b705" stroke-width="5"/><line x1="-20" y1="-110" x2="-20" y2="-70" stroke="#222" stroke-width="1.5"/></g>${H.hpipe(180,118,90,10,'#546e7a')}${P(232,196,{vest:1,s:.9})}
+  ${P(120,232,{pose:'reach',vest:1,s:.9})}${P(160,198,{vest:1,s:.9})}
+  ${H.hpipe(20,156,110,12,'#607d8b')}${H.hpipe(20,140,110,12,'#607d8b')}${H.hpipe(26,124,110,12,'#607d8b')}<rect x="20" y="168" width="8" height="10" fill="#8d6e63"/>
+  ${HX.rad(322,160)}${H.sign(300,138,'RADIOGRAPHY','#ffd600')}${P(340,196,{pose:'walk',vest:1,s:.9})}
+  ${H.truck(110,300,'#1976d2',true)}<text x="30" y="250" font-size="9" fill="#d32f2f" font-weight="700" font-family="sans-serif">REVERSING ▶</text>${P(226,298,{pose:'phone',phone:1,vest:1})}
+  ${HX.basket(300,40)}${P(317,56,{s:.7,vest:1})}<rect x="340" y="246" width="56" height="34" fill="#eceff1" stroke="#90a4ae"/><text x="344" y="266" font-size="8" fill="#333" font-family="sans-serif">48°C 1 PM</text>${P(380,298,{pose:'work',vest:1})}`,
+  hz:[{x:232,y:150,r:16,t:'Worker standing under the pipe on the sideboom',c:'No one under suspended pipe; tag lines; exclusion zone.',k:['suspended load','sideboom','lifting']},
+      {x:120,y:200,r:16,t:'Worker climbing out of the trench, no ladder',c:'Ladders at intervals for safe access/egress.',k:['ladder','trench','access']},
+      {x:60,y:210,r:14,t:'Spoil pile at the trench edge',c:'Keep spoil at least 1 m back from the edge.',k:['spoil','edge','excavation']},
+      {x:162,y:160,r:14,t:'Worker next to the trench edge with no barrier',c:'Hard barricades along open trenches.',k:['barricade','trench','edge']},
+      {x:24,y:166,r:12,t:'Pipe stack chocked with a stone only',c:'Proper chocks/wedges and stacking limits for stored pipe.',k:['pipe','stack','chock']},
+      {x:330,y:164,r:18,t:'Person walking into the radiography area',c:'Barricade and sign radiography zones; radiation monitor; nobody enters during exposure.',k:['radiography','radiation','barricade']},
+      {x:60,y:268,r:20,t:'Truck reversing with nobody guiding',c:'Banksman and reversing alarm; pedestrians kept clear.',k:['reversing','banksman','vehicle']},
+      {x:226,y:262,r:16,t:'Worker on the phone in the vehicle route',c:'Stay in pedestrian routes and stay alert near plant.',k:['pedestrian','vehicle','route']},
+      {x:320,y:44,r:20,t:'Man-lift next to power lines, occupant not clipped on',c:'Keep minimum clearance from power lines (or isolate); harness clipped to the basket anchor.',k:['power line','man basket','harness']},
+      {x:380,y:262,r:18,t:'Heavy work in direct midday heat',c:'Midday work ban 10:00–15:30 (1 Jun–15 Sep); shade, water, rest.',k:['heat','water','rest']}]},
+ {id:'turnaround',vh:300,title:'Turnaround – column & exchanger',draw:()=>`${HX.bgPlant()}${H.vcyl(40,20,60,200,'#b0bec5',14)}<ellipse cx="70" cy="150" rx="12" ry="14" fill="#263238" stroke="#78909c" stroke-width="3"/>${H.sign(84,136,'N2 PURGE','#1565c0','#fff')}${P(70,176,{half:true,pose:'reach',vest:1,s:.8})}
+  <g stroke="#5c9bd6" stroke-width="3"><line x1="30" y1="230" x2="30" y2="56"/><line x1="110" y1="230" x2="110" y2="56"/></g><rect x="26" y="66" width="88" height="5" fill="#d4a017"/>${[0,1,2].map(i=>`<rect x="${92+i*6}" y="58" width="5" height="8" fill="#757575"/>`).join('')}${P(52,66,{pose:'work',vest:1,s:.8})}
+  <line x1="380" y1="20" x2="380" y2="230" stroke="#e0a800" stroke-width="7"/><line x1="380" y1="26" x2="240" y2="26" stroke="#e0a800" stroke-width="6"/><line x1="246" y1="26" x2="246" y2="96" stroke="#222" stroke-width="1.5"/>${H.hpipe(196,96,100,24,'#8d6e63')}${P(240,230,{vest:1})}
+  ${H.hpipe(150,190,110,26,'#90a4ae')}<rect x="146" y="186" width="8" height="34" fill="#607d8b"/>${P(304,230,{pose:'work',tool:'nozzle',face:false,cov:'#1e88e5',flip:1})}${P(198,252,{s:.85,vest:1})}
+  ${H.drum(320,250,'#6d4c41','CAT',24,30)}${P(352,284,{pose:'work',vest:1})}<g fill="#bdbdbd" opacity=".7"><circle cx="336" cy="244" r="10"/><circle cx="350" cy="236" r="8"/></g>
+  ${H.ladder(126,230,118,160)}${P(140,288,{pose:'carry',carry:1,vest:1})}${H.cone(170,290,80)}`,
+  hz:[{x:70,y:150,r:16,t:'Entry into a nitrogen-purged column',c:'Never enter an N2-purged space without SCBA/air supply, gas test and rescue plan.',k:['nitrogen','confined space','oxygen']},
+      {x:104,y:154,r:12,t:'No attendant at the manway',c:'Standby man at the entry at all times.',k:['standby','attendant','entry']},
+      {x:96,y:60,r:12,t:'Tools at the scaffold edge (dropped objects)',c:'Tool lanyards, toe boards; keep tools away from edges.',k:['dropped','tool','toe board']},
+      {x:52,y:38,r:14,t:'Working on the scaffold with no harness/rails',c:'Guardrails or harness tied off 100%.',k:['harness','scaffold','guardrail']},
+      {x:240,y:180,r:16,t:'Worker under the exchanger bundle being lifted',c:'Exclusion zone under the lift; tag lines; lift plan.',k:['suspended load','lift plan','tag line']},
+      {x:300,y:186,r:16,t:'High-pressure water jetting with no lance guard or PPE',c:'Jetting permit, barriers, full jetting PPE, deadman control.',k:['jetting','high pressure','water']},
+      {x:198,y:222,r:16,t:'Person standing in the jetting zone',c:'Barricade the jetting area; nobody in the line of fire.',k:['barricade','line of fire','jetting']},
+      {x:340,y:246,r:16,t:'Catalyst handling with no respirator (dust)',c:'Respirator and dust controls for catalyst handling.',k:['catalyst','dust','respirator']},
+      {x:122,y:194,r:14,t:'Ladder not tied at the top',c:'Tie ladders and extend 1 m above the landing.',k:['ladder','tied']},
+      {x:146,y:252,r:16,t:'Carrying a box that blocks the view near cones',c:'Use a trolley; carry loads you can see over.',k:['manual handling','carry']},
+      {x:172,y:290,r:12,t:'Barrier cone knocked over',c:'Keep barricades in place around work areas.',k:['barricade','cone']}]}
 );
 
 /* ===== v3.1: short names, who is online, feedback chat ===== */

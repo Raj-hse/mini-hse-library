@@ -299,13 +299,13 @@ function hzProcLine(h){try{const docs=(ROLE==='team'?(typeof catDocs==='function
     const tl=((d.title||'')+' '+(d.docNo||'')).toLowerCase();const tb=ks.some(k=>tl.includes(k.split(' ')[0]))?1:0;
     for(const [s,l] of ss){let n=0;for(const k of ks)if(l.includes(k))n++;if(!n)continue;const pri=ks.length&&l.includes(ks[0]);const sc=n*2+(pri?2:0)+tb+(/\bshall\b/i.test(s)?.5:0);if(sc>bs&&(n>=2||pri)){bs=sc;best={s,lab:(d.docNo?d.docNo+(d.rev?' Rev '+d.rev:'')+' · ':'')+(d.title||'')};}}}
   return best;}catch(e){console.warn('hzProc',e);return null;}}
-function hzPick(){const seen=(G.st.spotSeen=G.st.spotSeen||[]);let c=HZ_SCENES.filter(s=>!seen.includes(s.id));if(!c.length){G.st.spotSeen=[];c=HZ_SCENES;}const s=c[Math.floor(Math.random()*c.length)];G.st.spotSeen.push(s.id);return s;}
-function startSpot(o){o=o||{};if(!G.st)return;const sc=o.id?HZ_SCENES.find(s=>s.id===o.id)||hzPick():hzPick();S.gv={type:'spot',sc,found:[],miss:[],maxMiss:o.jl?4:6,over:false,jl:o.jl||null,render:renderSpot};render();}
+function hzPick(){const ALL=typeof allScenes==='function'?allScenes():HZ_SCENES;const seen=(G.st.spotSeen=G.st.spotSeen||[]);let c=ALL.filter(s=>!seen.includes(s.id));if(!c.length){G.st.spotSeen=[];c=ALL;}const s=c[Math.floor(Math.random()*c.length)];G.st.spotSeen.push(s.id);return s;}
+function startSpot(o){o=o||{};if(!G.st)return;const sc=o.id?(typeof allScenes==='function'?allScenes():HZ_SCENES).find(s=>s.id===o.id)||hzPick():hzPick();S.gv={type:'spot',sc,found:[],miss:[],maxMiss:o.jl?4:6,over:false,jl:o.jl||null,render:renderSpot};render();}
 function hzMarks(v,reveal){return v.sc.hz.map((h,i)=>{const f=v.found.includes(i);if(!f&&!reveal)return '';return `<g class="hzmk"><circle cx="${h.x}" cy="${h.y}" r="${h.r}" fill="${f?'rgba(46,160,67,.18)':'rgba(229,57,53,.15)'}" stroke="${f?'#2ea043':'#e53935'}" stroke-width="3"/><circle cx="${h.x+h.r*.7}" cy="${h.y-h.r*.7}" r="9" fill="${f?'#2ea043':'#e53935'}"/><text x="${h.x+h.r*.7}" y="${h.y-h.r*.7+3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="sans-serif">${i+1}</text></g>`;}).join('')+v.miss.map(m=>`<g stroke="#e53935" stroke-width="3"><line x1="${m[0]-7}" y1="${m[1]-7}" x2="${m[0]+7}" y2="${m[1]+7}"/><line x1="${m[0]+7}" y1="${m[1]-7}" x2="${m[0]-7}" y2="${m[1]+7}"/></g>`).join('');}
 function renderSpot(){const v=S.gv;stopGameTimers();const n=v.sc.hz.length;
   if(v.over)return spotReview();
   main.innerHTML=gHead('⚠️ Spot the Hazard',`<span class="small"><b>${v.found.length}/${n}</b> found</span>`)+`<div class="panel" style="padding:10px"><div class="small muted" style="margin-bottom:6px"><b>${esc(v.sc.title)}</b> · Tap every hazard you can see (${n}). Wrong taps left: <b>${'❤️'.repeat(Math.max(0,v.maxMiss-v.miss.length))||'0'}</b></div>
-  <svg id="hzSvg" viewBox="0 0 400 260" style="width:100%;height:auto;display:block;border-radius:10px;touch-action:manipulation;cursor:crosshair">${hzSvg(v.sc)}${hzMarks(v,false)}</svg>
+  <svg id="hzSvg" viewBox="0 0 400 ${v.sc.vh||260}" style="width:100%;height:auto;display:block;border-radius:10px;touch-action:manipulation;cursor:crosshair">${hzSvg(v.sc)}${hzMarks(v,false)}</svg>
   <div id="hzMsg" class="small" style="min-height:20px;margin-top:6px">${v.msg||''}</div><div class="btnrow"><button class="btn" data-act="hzDone">I'm done – show answers</button></div></div>`;
   const svg=$('#hzSvg');svg.addEventListener('click',e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();if(!m)return;const p=pt.matrixTransform(m.inverse());spotTap(p.x,p.y);});}
 async function spotTap(x,y){const v=S.gv;if(!v||v.type!=='spot'||v.over)return;let best=-1,bd=1e9;v.sc.hz.forEach((h,i)=>{const d=Math.hypot(h.x-x,h.y-y);if(d<=h.r+8&&d<bd&&!v.found.includes(i)){bd=d;best=i;}});
@@ -315,9 +315,148 @@ async function spotTap(x,y){const v=S.gv;if(!v||v.type!=='spot'||v.over)return;l
 async function spotFinish(){const v=S.gv;if(v.done)return;v.done=true;for(let i=0;i<v.sc.hz.length;i++)if(!v.found.includes(i))await recordAnswer({src:'GEN',topic:'Hazard spotting'},false);G.st.games++;await saveG();}
 function spotReview(){const v=S.gv;spotFinish();const n=v.sc.hz.length,f=v.found.length;const pct=Math.round(f/n*100)-Math.min(20,v.miss.length*5);
   main.innerHTML=gHead('⚠️ Spot the Hazard',`<b>${f}/${n}</b>`)+`<div class="panel" style="padding:10px"><div style="font-weight:700;margin-bottom:6px">${f===n?'🎉 You found all the hazards!':`You found ${f} of ${n} hazards`}</div>
-  <svg viewBox="0 0 400 260" style="width:100%;height:auto;display:block;border-radius:10px">${hzSvg(v.sc)}${hzMarks(v,true)}</svg>
+  <svg viewBox="0 0 400 ${v.sc.vh||260}" style="width:100%;height:auto;display:block;border-radius:10px">${hzSvg(v.sc)}${hzMarks(v,true)}</svg>
   <ol class="hzlist">${v.sc.hz.map((h,i)=>{const pr=hzProcLine(h);return `<li class="${v.found.includes(i)?'ok':'no'}"><b>${v.found.includes(i)?'✅':'⚠️'} ${esc(h.t)}</b>${pr?`<div class="small hzproc">📘 <b>Your procedure</b> (${esc(pr.lab)}): “${esc(pr.s)}”</div>`:''}<div class="small">🛡️ ${pr?'Also':'Control'}: ${esc(h.c)}</div></li>`;}).join('')}</ol>
   <div class="small muted">Always follow your company procedure and the permit for the job.</div>
   <div class="btnrow">${v.jl?`<button class="btn primary" data-act="hzJEnd" data-p="${Math.max(0,pct)}">Continue ›</button>`:`<button class="btn primary" data-act="hzStart">Next picture ›</button><button class="btn" data-act="gBack">‹ Games</button>`}</div></div>`;}
 async function hazardAct(act,a){if(act==='hzStart'){if(!G.st)await loadG();startSpot();return true;}if(act==='hzDone'){if(S.gv&&S.gv.type==='spot'){S.gv.over=true;renderSpot();}return true;}
   if(act==='hzJEnd'){const v=S.gv;if(v&&v.jl){await journeyEnd(v,+a.dataset.p||0);}return true;}return false;}
+
+/* ===== v3.4: busy scenes (12–15 hazards each, taller picture) ===== */
+const HB={
+ out:()=>`<rect width="400" height="300" fill="url(#hzSky)"/><g fill="#cfd8e3">${[[10,70,40,50],[55,85,30,35],[95,60,55,60],[160,80,40,40],[210,66,30,54]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}"/>`).join('')}</g><g fill="#fff" opacity=".7">${[...Array(10)].map((_,i)=>`<rect x="${100+i%5*10}" y="${66+Math.floor(i/5)*14}" width="6" height="8"/>`).join('')}</g><rect y="120" width="400" height="180" fill="url(#hzSand)"/><line x1="0" y1="120" x2="400" y2="120" stroke="#000" stroke-opacity=".12"/>`,
+ scaf:(x1,x2,levels,gy,railTo)=>{let s=`<g stroke="#5c9bd6" stroke-width="4">`;const st=[x1,(x1+x2)/2,x2];st.forEach(x=>s+=`<line x1="${x}" y1="${gy}" x2="${x}" y2="${levels[0]-26}"/>`);levels.forEach(y=>s+=`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>`);s+=`<line x1="${x1}" y1="${gy}" x2="${(x1+x2)/2}" y2="${levels[levels.length-1]}" stroke-width="3"/><line x1="${(x1+x2)/2}" y1="${levels[levels.length-1]}" x2="${x2}" y2="${levels[0]}" stroke-width="3"/></g>`;
+   levels.forEach(y=>s+=`<rect x="${x1-4}" y="${y-5}" width="${x2-x1+8}" height="6" fill="#d4a017"/>`);s+=`<g stroke="#e8590c" stroke-width="3"><line x1="${x1}" y1="${levels[0]-14}" x2="${railTo}" y2="${levels[0]-14}"/><line x1="${x1}" y1="${levels[0]-24}" x2="${railTo}" y2="${levels[0]-24}"/></g>`;return s;}};
+HZ_SCENES.push(
+ {id:'bigsite',vh:300,title:'Busy construction site',draw:()=>`${HB.out()}<rect x="236" y="20" width="164" height="230" fill="#e9e4da"/>${[...Array(9)].map((_,r)=>[...Array(5)].map((_,c)=>`<rect x="${240+c*32+(r%2)*16}" y="${24+r*25}" width="30" height="22" fill="none" stroke="#c9c1b2"/>`).join('')).join('')}
+  ${HB.scaf(244,392,[72,152],246,318)}<g fill="#b0bec5" stroke="#78909c" stroke-width=".7">${[[330,138],[344,138],[358,138],[337,126],[351,126],[344,114],[337,102]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="14" height="12"/>`).join('')}</g>
+  ${P(380,70,{pose:'kneel',vest:1,s:.95})}<g fill="#b5543c"><rect x="384" y="246" width="14" height="6"/><rect x="386" y="240" width="10" height="6"/></g>${[244,318].map(x=>`<rect x="${x-7}" y="244" width="14" height="4" fill="#78909c"/>`).join('')}
+  ${H.ladder(214,248,230,160)}
+  <g transform="translate(18 0)"><rect x="10" y="150" width="78" height="20" rx="9" fill="#333"/><rect x="22" y="124" width="44" height="28" rx="3" fill="#f2b705"/><rect x="38" y="129" width="18" height="12" fill="#bfe3ff"/><path d="M64 132 L104 108 L126 140" stroke="#f2b705" stroke-width="7" fill="none"/><path d="M120 136 l14 6 l-6 12 l-14 -4 z" fill="#555"/></g><path d="M120 162 q30 -10 60 4 l-6 14 l-48 0z" fill="#8b6b45"/>${P(152,170,{pose:'point',vest:1,s:.8})}
+  <rect x="160" y="140" width="70" height="26" rx="3" fill="#ef6c00"/><rect x="160" y="140" width="70" height="26" rx="3" fill="url(#hzShV)"/><circle cx="174" cy="170" r="6" fill="#222"/><circle cx="216" cy="170" r="6" fill="#222"/>
+  <rect x="0" y="252" width="150" height="20" fill="#6e5234"/><rect x="0" y="252" width="150" height="4" fill="#5a4229"/>${H.hpipe(4,262,140,7,'#1e88e5')}
+  ${P(40,246,{pose:'work',vest:1,gloves:true})}<line x1="58" y1="210" x2="62" y2="244" stroke="#c62828" stroke-width="5"/><rect x="54" y="204" width="14" height="8" rx="2" fill="#c62828"/>${H.smoke(62,246,3,'#bcaaa4')}
+  ${P(118,232,{pose:'carry',vest:1})}${[0,1,2,3].map(i=>`<rect x="${128}" y="${180-i*10}" width="20" height="10" fill="#b0bec5" stroke="#78909c"/>`).join('')}
+  ${P(166,250,{helmet:false,vest:0,cov:'#ad1457',pose:'walk'})}${P(184,254,{helmet:false,vest:0,cov:'#5e35b1',s:.65})}
+  <rect x="276" y="222" width="34" height="22" rx="3" fill="#e65100"/><rect x="282" y="228" width="14" height="10" fill="#333"/><path d="M278 238 C262 250 290 262 268 274 S 250 290 262 300" stroke="#111" stroke-width="2.5" fill="none"/>
+  <g>${[0,1,2,3,4].map(i=>`<rect x="${166+i*3}" y="${292-i*7}" width="92" height="6" fill="#e0b062" stroke="#a37a3c" transform="rotate(${i*2.2-3} 210 280)"/>`).join('')}</g>
+  ${P(352,298,{pose:'kneel',cov:'#455a64'})}<circle cx="372" cy="268" r="7" fill="#9e9e9e" stroke="#555"/>${H.sparks(376,272,0.4)}`,
+  hz:[{x:378,y:38,r:16,t:'Worker at the scaffold edge with no harness',c:'Work inside full guardrails or wear a harness tied off 100%.',k:['harness','height','edge']},
+      {x:340,y:54,r:14,t:'Guardrail missing on part of the top lift',c:'Complete guardrails and toe boards before use; scaffold green-tagged.',k:['guardrail','scaffold','handrail']},
+      {x:346,y:122,r:18,t:'Blocks overloaded and stacked high on the platform',c:'Do not overload scaffold platforms; keep loads within the rated duty.',k:['scaffold','load','material']},
+      {x:391,y:244,r:12,t:'Scaffold standard on loose bricks, no base plate',c:'Base plates and sole boards on firm ground under every standard.',k:['base plate','sole board','scaffold']},
+      {x:222,y:204,r:16,t:'Ladder not tied and not 1 m above the landing',c:'Tie ladders at the top and extend 1 m above the landing.',k:['ladder','tied','secured']},
+      {x:152,y:142,r:14,t:'Worker standing in the excavator swing zone',c:'Keep people out of the plant swing radius; use a banksman.',k:['excavator','swing','exclusion']},
+      {x:195,y:150,r:14,t:'Dumper being loaded with no banksman, near people',c:'Banksman for loading/reversing; segregate people from plant.',k:['dumper','banksman','reversing']},
+      {x:70,y:258,r:18,t:'Open trench with no barrier',c:'Barricade all excavations and provide safe crossings.',k:['excavation','barricade','trench']},
+      {x:40,y:204,r:16,t:'Breaker used with no ear or eye protection',c:'Hearing and eye protection; limit exposure time (vibration).',k:['noise','hearing','vibration']},
+      {x:132,y:172,r:16,t:'Carrying a stack of blocks that blocks the view',c:'Use a wheelbarrow/trolley; carry loads you can see over.',k:['manual handling','carry','lifting']},
+      {x:174,y:214,r:18,t:'Visitors on site without PPE or escort',c:'Visitors must be inducted, escorted and wear full PPE.',k:['visitor','induction','ppe']},
+      {x:270,y:272,r:14,t:'Generator cable trailing across the walkway',c:'Route cables overhead or protect them; keep walkways clear.',k:['cable','walkway','trip']},
+      {x:212,y:280,r:18,t:'Timber stacked untidily and unstable',c:'Stack materials neatly on bearers, limited height.',k:['stack','storage','housekeeping']},
+      {x:366,y:262,r:16,t:'Cut-off saw used with no face shield',c:'Face shield, guard fitted, cut away from others.',k:['saw','guard','face shield']}]},
+ {id:'plant',vh:300,title:'Plant shutdown area',draw:()=>`<rect width="400" height="300" fill="url(#hzSky)"/>${HZ_SKY()}<rect y="230" width="400" height="70" fill="url(#hzConc)"/>
+  ${H.vcyl(58,70,64,160,'#b0bec5',10)}<ellipse cx="90" cy="200" rx="12" ry="14" fill="#263238" stroke="#78909c" stroke-width="3"/>${P(90,226,{half:true,pose:'reach',vest:1,s:.8})}
+  <g stroke="#5c9bd6" stroke-width="3"><line x1="50" y1="230" x2="50" y2="56"/><line x1="130" y1="230" x2="130" y2="56"/><line x1="50" y1="66" x2="130" y2="66"/></g><rect x="46" y="62" width="88" height="5" fill="#d4a017"/>${P(112,62,{pose:'work',vest:1,s:.8})}
+  ${H.rack(150,150,240,80)}${H.hpipe(146,158,248,9)}${H.flange(200,152,20)}${H.vapour(205,146)}${P(224,230,{pose:'work',tool:'torch',face:'goggles'})}
+  <line x1="390" y1="20" x2="390" y2="230" stroke="#e0a800" stroke-width="7"/><line x1="390" y1="24" x2="300" y2="24" stroke="#e0a800" stroke-width="6"/><line x1="304" y1="24" x2="304" y2="104" stroke="#222" stroke-width="1.5"/><rect x="276" y="104" width="56" height="22" rx="6" fill="#78909c"/><rect x="276" y="104" width="56" height="22" rx="6" fill="url(#hzShV)"/>${P(304,230,{vest:1})}
+  <rect x="330" y="80" width="56" height="5" fill="#90a4ae"/><line x1="330" y1="66" x2="386" y2="66" stroke="#f9a825" stroke-width="3"/>${P(352,66,{s:.75,vest:1})}
+  ${P(170,262,{pose:'phone',phone:1,vest:1})}${H.gcyl(250,290,'#2e7d32',-84)}${H.gcyl(262,282,'#6d1b1b',-78)}${P(356,278,{cig:true,vest:1})}
+  ${P(296,292,{pose:'kneel',tool:'grinder',cov:'#455a64'})}${H.sparks(318,262,0.2)}${H.drum(14,240,'#558b2f','',22,32)}${H.puddle(26,276,20,'#9ccc65')}${H.puddle(126,292,24)}<path d="M100 290 L150 292" stroke="#111" stroke-width="3"/>`,
+  hz:[{x:90,y:200,r:16,t:'Vessel entry with nobody at the manhole',c:'Confined space permit, gas test, attendant at the entry at all times.',k:['confined space','attendant','entry']},
+      {x:170,y:224,r:16,t:'Standby man away from the entry, on the phone',c:'The attendant stays at the entry and keeps contact.',k:['standby','attendant','watch']},
+      {x:112,y:36,r:14,t:'Working on top of the vessel with no harness or rails',c:'Guardrails or harness tied off; scaffold inspected.',k:['harness','height','guardrail']},
+      {x:205,y:150,r:18,t:'Gas leak at a flange next to hot work',c:'Stop hot work, isolate the leak, gas test before restarting.',k:['leak','hot work','gas test']},
+      {x:224,y:190,r:14,t:'Cutting torch used beside a live gas line',c:'Hot work permit with gas test; clear the area.',k:['hot work','permit','gas']},
+      {x:304,y:196,r:18,t:'Worker under the suspended bundle',c:'Exclusion zone under loads; tag lines.',k:['suspended load','lifting','tag line']},
+      {x:358,y:52,r:14,t:'Person leaning over the platform handrail',c:'Stay inside handrails; harness where there is a fall risk.',k:['handrail','height','platform']},
+      {x:256,y:284,r:16,t:'Gas cylinders lying loose',c:'Cylinders upright and chained.',k:['cylinder','upright','secured']},
+      {x:358,y:248,r:14,t:'Smoking in the process area',c:'No smoking except designated areas.',k:['smoking','ignition']},
+      {x:316,y:266,r:14,t:'Grinding with no face shield',c:'Face shield over glasses; guard fitted; screens.',k:['grinding','face shield','guard']},
+      {x:22,y:262,r:16,t:'Leaking chemical drum, no drip tray',c:'Bunded storage and spill kit; report spills.',k:['spill','bund','chemical']},
+      {x:126,y:290,r:14,t:'Cable lying in water',c:'Keep cables out of water; RCD protection.',k:['cable','water','electrical']}]},
+ {id:'warehouse',vh:300,title:'Warehouse & loading bay',draw:()=>`<rect width="400" height="300" fill="url(#hzWall)"/><rect y="226" width="400" height="74" fill="url(#hzFloor)"/>
+  <g stroke="#1565c0" stroke-width="4">${[14,74,134].map(x=>`<line x1="${x}" y1="226" x2="${x}" y2="40"/>`).join('')}</g><g fill="#ff8f00">${[80,140,200].map(y=>`<rect x="10" y="${y}" width="128" height="5"/>`).join('')}</g>
+  ${[[18,190],[78,190],[18,130],[78,130],[18,70],[78,70]].map(a=>H.crate(a[0],a[1]-30,52,30)).join('')}<g transform="rotate(-7 70 30)">${H.crate(40,10,60,30)}</g>${P(128,170,{pose:'reach',vest:1,s:.85})}
+  <g transform="translate(170 226)"><rect x="0" y="-38" width="56" height="30" rx="4" fill="#ffb300"/><rect x="0" y="-38" width="56" height="30" rx="4" fill="url(#hzShV)"/><rect x="8" y="-64" width="30" height="28" fill="none" stroke="#555" stroke-width="3"/><rect x="58" y="-110" width="5" height="104" fill="#555"/><rect x="62" y="-74" width="34" height="4" fill="#555"/><rect x="62" y="-80" width="30" height="6" fill="#c49a6c"/><circle cx="12" cy="-6" r="8" fill="#222"/><circle cx="46" cy="-6" r="8" fill="#222"/></g>
+  ${P(190,196,{pose:'phone',phone:1,vest:1,s:.8})}${P(166,206,{s:.8,cov:'#6d4c41'})}${P(256,226,{vest:1})}
+  <rect x="300" y="120" width="96" height="106" fill="#78909c"/><rect x="304" y="126" width="88" height="74" fill="#cfd8dc"/>${H.truck(304,226,'#c62828')}<rect x="290" y="226" width="110" height="6" fill="#ffd600"/>
+  <rect x="226" y="70" width="44" height="12" fill="#2e7d32"/><text x="234" y="79" font-size="8" fill="#fff" font-weight="700" font-family="sans-serif">EXIT</text>${H.crate(228,96,40,40)}${H.crate(232,60+76,36,30)}
+  ${P(40,292,{pose:'bend',vest:1})}${H.crate(56,272,24,20)}<path d="M100 288 l30 0 l0 -14 l6 0" stroke="#333" stroke-width="3" fill="none"/><rect x="100" y="286" width="34" height="5" fill="#455a64"/>
+  ${H.puddle(200,288,26,'#3e2723')}`,
+  hz:[{x:70,y:28,r:18,t:'Top pallet overhanging and leaning off the rack',c:'Load racks within the rated capacity; pallets fully on the beams.',k:['racking','pallet','storage']},
+      {x:128,y:130,r:16,t:'Person climbing the racking',c:'Never climb racks; use a proper ladder or order picker.',k:['racking','climb','ladder']},
+      {x:160,y:182,r:12,t:'Passenger riding on the forklift',c:'No passengers on forklifts.',k:['forklift','passenger']},
+      {x:195,y:164,r:12,t:'Forklift driver on the phone',c:'No phone use while operating plant.',k:['forklift','phone','operator']},
+      {x:256,y:192,r:16,t:'Worker standing under raised forks',c:'Never stand or walk under raised forks or loads.',k:['forklift','fork','load']},
+      {x:330,y:220,r:16,t:'Truck at the dock with no wheel chocks',c:'Chock wheels / use dock locks before loading.',k:['chock','loading bay','truck']},
+      {x:248,y:120,r:20,t:'Fire exit blocked by boxes',c:'Keep exits and escape routes clear.',k:['exit','escape','blocked']},
+      {x:56,y:270,r:18,t:'Lifting a box with a bent back',c:'Bend the knees, back straight, load close; use aids.',k:['lifting','back','manual handling']},
+      {x:118,y:286,r:14,t:'Pallet truck left in the walkway',c:'Park equipment in marked areas; keep walkways clear.',k:['walkway','pallet','housekeeping']},
+      {x:200,y:288,r:16,t:'Oil spill on the floor',c:'Clean spills immediately; use spill kit and signs.',k:['spill','slip','housekeeping']}]}
+);
+
+/* ===== v3.4: EPIC / oil & gas / refinery busy scenes ===== */
+const HX={
+ bgPlant:()=>`<rect width="400" height="300" fill="url(#hzSky)"/><g fill="#a9b8c6">${[[8,30,16,110],[30,60,12,80],[330,40,14,100],[350,70,30,70]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}"/>`).join('')}</g><rect x="382" y="14" width="6" height="126" fill="#90a4ae"/>${H.flame(385,14,.9)}<rect y="140" width="400" height="160" fill="url(#hzConc)"/><line x1="0" y1="140" x2="400" y2="140" stroke="#000" stroke-opacity=".12"/>`,
+ rad:(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="#ffd600" stroke="#222"/><circle cx="${x}" cy="${y}" r="1.8" fill="#222"/>${[0,120,240].map(a=>`<path d="M${x} ${y} L${x+8*Math.cos((a-30)*Math.PI/180)} ${y+8*Math.sin((a-30)*Math.PI/180)} A8 8 0 0 1 ${x+8*Math.cos((a+30)*Math.PI/180)} ${y+8*Math.sin((a+30)*Math.PI/180)} Z" fill="#222"/>`).join('')}`,
+ drain:(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="#212121"/><ellipse cx="${x}" cy="${y}" rx="10" ry="4" fill="none" stroke="#757575" stroke-width="2"/>`,
+ pump:(x,y)=>`<rect x="${x}" y="${y}" width="70" height="8" fill="#455a64"/>${H.vcyl(x+4,y-22,22,22,'#1565c0',4)}<rect x="${x+26}" y="${y-16}" width="10" height="10" fill="#9e9e9e"/>${H.vcyl(x+36,y-24,30,24,'#2e7d32',4)}`,
+ basket:(x,y)=>`<rect x="${x}" y="${y}" width="34" height="16" fill="none" stroke="#ff8f00" stroke-width="3"/><line x1="${x+17}" y1="${y+16}" x2="${x+40}" y2="${y+90}" stroke="#ffb300" stroke-width="6"/><rect x="${x+20}" y="${y+88}" width="50" height="16" rx="4" fill="#ffb300"/><circle cx="${x+30}" cy="${y+106}" r="6" fill="#222"/><circle cx="${x+62}" cy="${y+106}" r="6" fill="#222"/>`};
+HZ_SCENES.push(
+ {id:'refunit',vh:300,title:'Refinery unit – live plant work',draw:()=>`${HX.bgPlant()}${H.vcyl(30,40,44,160,'#cfd8dc',12)}${[70,110,150].map(y=>`<rect x="26" y="${y}" width="52" height="4" fill="#90a4ae"/>`).join('')}
+  ${H.rack(110,96,270,104)}${H.hpipe(106,104,278,9)}${H.hpipe(106,124,278,9,'#a1887f')}${H.hpipe(106,144,278,7,'#90a4ae')}
+  <g stroke="#5c9bd6" stroke-width="3"><line x1="300" y1="96" x2="300" y2="56"/><line x1="370" y1="96" x2="370" y2="56"/></g><rect x="296" y="72" width="78" height="5" fill="#d4a017"/><line x1="300" y1="60" x2="334" y2="60" stroke="#e8590c" stroke-width="3"/>${P(352,72,{pose:'work',vest:1,s:.8})}${P(206,96,{pose:'walk',vest:1,s:.8})}
+  ${HX.pump(70,262)}${H.vapour(96,232)}${P(160,262,{pose:'kneel',tool:'torch',face:'shield'})}${H.sparks(178,236,1.4)}${HX.drain(192,268)}
+  ${H.hpipe(220,196,90,10,'#8d99a6')}${H.flange(258,190,22)}${H.sign(226,170,'LIVE LINE','#ff7043','#fff')}${P(252,262,{pose:'work',tool:'wrench',vest:1})}
+  ${P(318,262,{pose:'phone',phone:1,vest:1})}${P(372,270,{cig:true,vest:1})}${H.car(12,300,'#eeeeee')}${H.smoke(8,290,3,'#757575')}
+  ${H.gcyl(126,214,'#2e7d32',-5)}${H.gcyl(138,210,'#6d1b1b',12)}<path d="M120 286 C170 296 230 280 300 292" stroke="#111" stroke-width="3" fill="none"/>
+  <rect x="330" y="176" width="10" height="16" fill="#9e9e9e"/><path d="M340 182 l14 4 l-14 4z" fill="#ffeb3b" opacity=".8"/>${P(358,220,{pose:'work',gloves:false,face:false,s:.85})}`,
+  hz:[{x:162,y:226,r:16,t:'Hot work with sparks falling into an open drain',c:'Cover drains and sewers within the hot work area; fire watch and extinguisher.',k:['drain','hot work','sewer']},
+      {x:192,y:266,r:12,t:'Open drain not covered',c:'Seal/cover drains before hot work.',k:['drain','cover','sewer']},
+      {x:96,y:236,r:16,t:'Pump seal leaking vapour',c:'Stop the pump, isolate, gas test and report the leak.',k:['leak','pump','gas']},
+      {x:258,y:212,r:14,t:'Breaking a flange on a live line',c:'Isolate, depressurise, drain and lock out before breaking containment; permit.',k:['isolation','lockout','break']},
+      {x:206,y:66,r:14,t:'Walking on the pipe rack',c:'Use proper access/walkways; no walking on pipes.',k:['pipe rack','access','walk']},
+      {x:340,y:58,r:14,t:'Scaffold on the rack with missing guardrail',c:'Complete guardrails and toe boards; scaffold tagged.',k:['scaffold','guardrail']},
+      {x:318,y:226,r:16,t:'Mobile phone used in the process area',c:'Non-intrinsically safe phones only in permitted areas.',k:['mobile phone','hazardous area','ignition']},
+      {x:374,y:236,r:14,t:'Smoking in the unit',c:'No smoking except designated areas.',k:['smoking','ignition']},
+      {x:46,y:284,r:16,t:'Vehicle running inside the unit',c:'Vehicle entry permit, spark arrestor, engine off in the unit.',k:['vehicle','permit','spark']},
+      {x:132,y:192,r:14,t:'Gas cylinders standing loose',c:'Cylinders upright and chained.',k:['cylinder','secured','upright']},
+      {x:236,y:286,r:14,t:'Hose across the walkway',c:'Route hoses off walkways or use crossovers.',k:['hose','walkway','trip']},
+      {x:352,y:188,r:14,t:'Opening a sample point with no gloves or face shield',c:'Chemical gloves, face shield; stand to the side of the outlet.',k:['sample','face shield','chemical']}]},
+ {id:'pipeline',vh:300,title:'EPIC pipeline & tie-in works',draw:()=>`${H.out(130,{sky:1})}<rect y="130" width="400" height="170" fill="url(#hzSand)"/><line x1="200" y1="10" x2="400" y2="60" stroke="#222" stroke-width="1.4"/><line x1="200" y1="14" x2="400" y2="64" stroke="#222" stroke-width="1.4"/><line x1="380" y1="20" x2="380" y2="140" stroke="#7a5c3a" stroke-width="4"/>
+  <rect x="0" y="200" width="400" height="34" fill="#8b6b45"/><rect x="0" y="200" width="400" height="5" fill="#6e5234"/><path d="M0 200 Q40 176 90 200 Z" fill="#a3825a"/>${H.hpipe(0,222,400,10,'#455a64')}
+  <g transform="translate(250 196)"><rect x="0" y="-26" width="60" height="22" rx="6" fill="#f2b705"/><rect x="0" y="-26" width="60" height="22" rx="6" fill="url(#hzShV)"/><rect x="-4" y="-6" width="68" height="8" rx="4" fill="#333"/><line x1="8" y1="-24" x2="-20" y2="-110" stroke="#f2b705" stroke-width="5"/><line x1="-20" y1="-110" x2="-20" y2="-70" stroke="#222" stroke-width="1.5"/></g>${H.hpipe(180,118,90,10,'#546e7a')}${P(232,196,{vest:1,s:.9})}
+  ${P(120,232,{pose:'reach',vest:1,s:.9})}${P(160,198,{vest:1,s:.9})}
+  ${H.hpipe(20,156,110,12,'#607d8b')}${H.hpipe(20,140,110,12,'#607d8b')}${H.hpipe(26,124,110,12,'#607d8b')}<rect x="20" y="168" width="8" height="10" fill="#8d6e63"/>
+  ${HX.rad(322,160)}${H.sign(300,138,'RADIOGRAPHY','#ffd600')}${P(340,196,{pose:'walk',vest:1,s:.9})}
+  ${H.truck(110,300,'#1976d2',true)}<text x="30" y="250" font-size="9" fill="#d32f2f" font-weight="700" font-family="sans-serif">REVERSING ▶</text>${P(226,298,{pose:'phone',phone:1,vest:1})}
+  ${HX.basket(300,40)}${P(317,56,{s:.7,vest:1})}<rect x="340" y="246" width="56" height="34" fill="#eceff1" stroke="#90a4ae"/><text x="344" y="266" font-size="8" fill="#333" font-family="sans-serif">48°C 1 PM</text>${P(380,298,{pose:'work',vest:1})}`,
+  hz:[{x:232,y:150,r:16,t:'Worker standing under the pipe on the sideboom',c:'No one under suspended pipe; tag lines; exclusion zone.',k:['suspended load','sideboom','lifting']},
+      {x:120,y:200,r:16,t:'Worker climbing out of the trench, no ladder',c:'Ladders at intervals for safe access/egress.',k:['ladder','trench','access']},
+      {x:60,y:210,r:14,t:'Spoil pile at the trench edge',c:'Keep spoil at least 1 m back from the edge.',k:['spoil','edge','excavation']},
+      {x:162,y:160,r:14,t:'Worker next to the trench edge with no barrier',c:'Hard barricades along open trenches.',k:['barricade','trench','edge']},
+      {x:24,y:166,r:12,t:'Pipe stack chocked with a stone only',c:'Proper chocks/wedges and stacking limits for stored pipe.',k:['pipe','stack','chock']},
+      {x:330,y:164,r:18,t:'Person walking into the radiography area',c:'Barricade and sign radiography zones; radiation monitor; nobody enters during exposure.',k:['radiography','radiation','barricade']},
+      {x:60,y:268,r:20,t:'Truck reversing with nobody guiding',c:'Banksman and reversing alarm; pedestrians kept clear.',k:['reversing','banksman','vehicle']},
+      {x:226,y:262,r:16,t:'Worker on the phone in the vehicle route',c:'Stay in pedestrian routes and stay alert near plant.',k:['pedestrian','vehicle','route']},
+      {x:320,y:44,r:20,t:'Man-lift next to power lines, occupant not clipped on',c:'Keep minimum clearance from power lines (or isolate); harness clipped to the basket anchor.',k:['power line','man basket','harness']},
+      {x:380,y:262,r:18,t:'Heavy work in direct midday heat',c:'Midday work ban 10:00–15:30 (1 Jun–15 Sep); shade, water, rest.',k:['heat','water','rest']}]},
+ {id:'turnaround',vh:300,title:'Turnaround – column & exchanger',draw:()=>`${HX.bgPlant()}${H.vcyl(40,20,60,200,'#b0bec5',14)}<ellipse cx="70" cy="150" rx="12" ry="14" fill="#263238" stroke="#78909c" stroke-width="3"/>${H.sign(84,136,'N2 PURGE','#1565c0','#fff')}${P(70,176,{half:true,pose:'reach',vest:1,s:.8})}
+  <g stroke="#5c9bd6" stroke-width="3"><line x1="30" y1="230" x2="30" y2="56"/><line x1="110" y1="230" x2="110" y2="56"/></g><rect x="26" y="66" width="88" height="5" fill="#d4a017"/>${[0,1,2].map(i=>`<rect x="${92+i*6}" y="58" width="5" height="8" fill="#757575"/>`).join('')}${P(52,66,{pose:'work',vest:1,s:.8})}
+  <line x1="380" y1="20" x2="380" y2="230" stroke="#e0a800" stroke-width="7"/><line x1="380" y1="26" x2="240" y2="26" stroke="#e0a800" stroke-width="6"/><line x1="246" y1="26" x2="246" y2="96" stroke="#222" stroke-width="1.5"/>${H.hpipe(196,96,100,24,'#8d6e63')}${P(240,230,{vest:1})}
+  ${H.hpipe(150,190,110,26,'#90a4ae')}<rect x="146" y="186" width="8" height="34" fill="#607d8b"/>${P(304,230,{pose:'work',tool:'nozzle',face:false,cov:'#1e88e5',flip:1})}${P(198,252,{s:.85,vest:1})}
+  ${H.drum(320,250,'#6d4c41','CAT',24,30)}${P(352,284,{pose:'work',vest:1})}<g fill="#bdbdbd" opacity=".7"><circle cx="336" cy="244" r="10"/><circle cx="350" cy="236" r="8"/></g>
+  ${H.ladder(126,230,118,160)}${P(140,288,{pose:'carry',carry:1,vest:1})}${H.cone(170,290,80)}`,
+  hz:[{x:70,y:150,r:16,t:'Entry into a nitrogen-purged column',c:'Never enter an N2-purged space without SCBA/air supply, gas test and rescue plan.',k:['nitrogen','confined space','oxygen']},
+      {x:104,y:154,r:12,t:'No attendant at the manway',c:'Standby man at the entry at all times.',k:['standby','attendant','entry']},
+      {x:96,y:60,r:12,t:'Tools at the scaffold edge (dropped objects)',c:'Tool lanyards, toe boards; keep tools away from edges.',k:['dropped','tool','toe board']},
+      {x:52,y:38,r:14,t:'Working on the scaffold with no harness/rails',c:'Guardrails or harness tied off 100%.',k:['harness','scaffold','guardrail']},
+      {x:240,y:180,r:16,t:'Worker under the exchanger bundle being lifted',c:'Exclusion zone under the lift; tag lines; lift plan.',k:['suspended load','lift plan','tag line']},
+      {x:300,y:186,r:16,t:'High-pressure water jetting with no lance guard or PPE',c:'Jetting permit, barriers, full jetting PPE, deadman control.',k:['jetting','high pressure','water']},
+      {x:198,y:222,r:16,t:'Person standing in the jetting zone',c:'Barricade the jetting area; nobody in the line of fire.',k:['barricade','line of fire','jetting']},
+      {x:340,y:246,r:16,t:'Catalyst handling with no respirator (dust)',c:'Respirator and dust controls for catalyst handling.',k:['catalyst','dust','respirator']},
+      {x:122,y:194,r:14,t:'Ladder not tied at the top',c:'Tie ladders and extend 1 m above the landing.',k:['ladder','tied']},
+      {x:146,y:252,r:16,t:'Carrying a box that blocks the view near cones',c:'Use a trolley; carry loads you can see over.',k:['manual handling','carry']},
+      {x:172,y:290,r:12,t:'Barrier cone knocked over',c:'Keep barricades in place around work areas.',k:['barricade','cone']}]}
+);
