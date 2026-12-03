@@ -113,8 +113,8 @@ const HSE_GLOSS={
 'bowtie':['Bow-tie','A diagram showing causes → top event → consequences, with preventive and recovery barriers.'],
 'sop':['SOP','Standard Operating Procedure: step-by-step instructions for doing a routine task safely and correctly.'],
 'method statement':['Method statement','A document describing how a job will be done safely: sequence, resources, hazards and controls.'],
-'ehs':'environment','hse plan':['HSE plan','The project document describing how health, safety and environment will be managed: organisation, procedures, risk control, training, monitoring.']};
-const ASK_STOP=new Set('what is the a an of for to in on at how do does should i we you me about explain define definition meaning means tell show give please which where when why are be can with and or procedure procedures document documents our app'.split(' '));
+'drop zone':['Drop zone / dropped object exclusion zone','The barricaded area below work at height or lifting where objects could fall. Keep people out, use barriers and signs, secure tools (lanyards), and use a watchman when needed.'],'exclusion zone':'drop zone','dropped object':['Dropped objects','Any object that falls from its position, e.g. tools from scaffolds. Controls: tool lanyards, toe boards, nets, securing loose items, and a barricaded drop zone below.'],'dropped objects':'dropped object','barricade':['Barricade','A physical barrier (hard barrier or tape) to keep people out of a hazardous area, with signs stating the hazard and contact person.'],'ehs':'environment','hse plan':['HSE plan','The project document describing how health, safety and environment will be managed: organisation, procedures, risk control, training, monitoring.']};
+const ASK_STOP=new Set('what is the a an of for to in on at how do does should i we you me my us about explain define definition meaning means tell show give please which where when why are be can could would with and or procedure procedures document documents doc docs our app search find look lookup get list all any every related relating regarding concerning detail details detailed information info summary summarise summarize brief briefly provide need want know kindly standard standards from this that these those it its there their them as by per into inside within also only'.split(' '));
 function askNorm(q){return String(q||'').toLowerCase().replace(/[^a-z0-9\s\-\/]/g,' ').replace(/\s+/g,' ').trim();}
 function askTerms(q){return askNorm(q).split(' ').filter(w=>w.length>1&&!ASK_STOP.has(w));}
 const ASK_GENERIC=new Set('requirement requirements rule rules precaution precautions control controls measure measures step steps guideline guidelines responsibility responsibilities checklist list points need needed necessary safety safe'.split(' '));
@@ -146,7 +146,7 @@ function askPoints(q){const terms=askCore(q);if(!terms.length)return [];const ph
       cands.push({s:askClean(s),p,d,sc:n*2+(l.includes(phrase)?3:0)+(/\b(shall|must)\b/.test(l)?2:0)-(s.length>240?1:0)});}}
   cands.sort((a,b)=>b.sc-a.sc);const tok=x=>new Set(x.toLowerCase().replace(/is(e|ed|ing)/g,'iz$1').split(/\W+/).filter(w=>w.length>3));const out=[];
   for(const c of cands){const A=tok(c.s);if(A.size<4)continue;if(out.some(o=>{const B=o._t;let i=0;A.forEach(w=>{if(B.has(w))i++;});return i/Math.min(A.size,B.size)>=.6;}))continue;c._t=A;out.push(c);if(out.length>=60)break;}return out;}
-function askHL(s,terms){let h=esc(s);for(const t of terms){if(t.length<3)continue;h=h.replace(new RegExp('('+t.replace(/z/g,'[sz]').replace(/[.*+?^${}()|\]\\]/g,'\\$&')+'[a-z]*)','gi'),'<mark>$1</mark>');}return h;}
+function askHL(s,terms){let h=esc(s);for(const t of terms){if(t.length<3)continue;h=h.replace(new RegExp('\\b('+t.replace(/z/g,'[sz]').replace(/[.*+?^${}()|\]\\]/g,'\\$&')+'[a-z]*)','gi'),'<mark>$1</mark>');}return h;}
 let ASK={q:'',hist:[]};
 function renderAsk(){const sug=['What is a permit to work?','LOTO','Confined space entry','Hot work','Water analysis','Hydrotest','Heat stress','Scaffold tag','Gas test','Waste management'];
   main.innerHTML=`<h1>🤖 Ask HSE</h1><div class="small muted" style="margin:-4px 0 8px">Ask about any HSE topic. Answers come from ${ROLE==='team'?'the team procedures':'your procedures'} with the document name, plus a short general explanation.</div>
@@ -162,3 +162,54 @@ function askRun(){const q=ASK.q;const box=$('#askOut');if(!box||!q)return;const 
   else h+=`<div class="card asknone">❌ <b>No procedure available in this app</b> for “${esc(topic)}”.${g?' The general meaning is shown above.':''}<div class="small muted" style="margin-top:4px">${ROLE==='team'?'Ask your HSE Coordinator if a procedure exists.':'Add the procedure to your Library so it can be found here.'}</div></div>`;
   box.innerHTML=h;}
 async function askAct(act,a){if(act==='askSug'){ASK.q=a.dataset.q;const i=$('#askQ');if(i)i.value=ASK.q;askRun();return true;}if(act==='askGo'){ASK.q='';go('ask');return true;}return false;}
+
+/* ===== v3.6.2: related-word groups, clause headings, answer grouped by document ===== */
+const ASK_SYN=[
+ ['drop zone','dropped object','falling object','falling objects','danger area','exclusion zone','overhead work','debris net','tool lanyard','tool bag','tool belt','toe board','drop mat','crash deck','brick guard'],
+ ['working at height','work at height','fall from height','fall arrest','full body harness','guardrail','handrail','anchor point','lanyard'],
+ ['hot work','naked flame','welding','grinding','cutting','spark','fire watch','fire blanket'],
+ ['confined space','enclosed space','vessel entry','tank entry','manhole','manway','standby man','attendant'],
+ ['loto','lock out','lockout','isolation','isolate','energy source','zero energy','tag out'],
+ ['heat stress','heat stroke','heat exhaustion','hydration','drinking water','midday','summer working','wbgt'],
+ ['excavation','trench','digging','shoring','spoil','underground services','cable detection'],
+ ['lifting','crane','rigging','sling','shackle','lift plan','load chart','tag line','suspended load','banksman'],
+ ['scaffold','scaffolding','scaffold tag','scaff-tag','toe board','base plate','sole board','ledger','standard'],
+ ['h2s','hydrogen sulphide','hydrogen sulfide','toxic gas','gas detector','escape set'],
+ ['gas test','gas testing','gas monitor','lel','oxygen level','toxic gas'],
+ ['ppe','personal protective equipment','safety glasses','hard hat','safety helmet','gloves','safety shoes','coverall','hearing protection'],
+ ['electrical','electric shock','live work','energized','energised','rcd','elcb','earthing','arc flash'],
+ ['hydrotest','hydro test','hydrostatic test','pressure test','pressure testing','test pressure','pneumatic test'],
+ ['waste','waste management','hazardous waste','skip','segregation','disposal'],
+ ['spill','spill kit','oil spill','containment','bund','drip tray'],
+ ['driving','vehicle','journey management','seat belt','speed limit','ivms','reversing'],
+ ['emergency','emergency response','evacuation','muster point','assembly point','alarm'],
+ ['permit to work','ptw','work permit','permit issuer','permit holder','area authority'],
+ ['radiography','radiation','radioactive source','controlled area'],
+ ['manual handling','lifting by hand','heavy load','back injury','ergonomic'],
+ ['chemical','sds','msds','coshh','hazardous substance'],
+ ['housekeeping','tidy','trip hazard','walkway','storage']];
+function askGroups(q){const n=' '+askN(askNorm(q))+' ';const gs=ASK_SYN.filter(g=>g.some(p=>n.includes(' '+askN(p)+' ')));return gs;}
+function askSentWithHead(d){const key='H:'+(d.id||d.cid)+':'+d.text.length;let ss=ASK_SENT[key];if(ss)return ss;ss=ASK_SENT[key]=[];
+  d.text.split('\f').forEach((pg,pi)=>{let head='';const mk=pg.replace(/(^|[\s.])(\d{1,2}(?:\.\d{1,2}){1,3})\.?\s+((?:[A-Z][A-Za-z&\/()'-]*\s+){1,7}?)(?=[A-Z][a-z]+\s+[a-z(])/g,(m,pre,num,words)=>pre+' \u0001'+num+' '+words.trim()+'\u0002 ');
+    const parts=mk.split(/\u0001([^\u0002]*)\u0002/);for(let k=0;k<parts.length;k++){if(k%2===1){head=parts[k].trim();continue;}splitSentences(parts[k]).forEach(raw=>{const s=raw.trim();if(s.length>=25&&s.length<=420)ss.push([s,askN(s),pi+1,head]);});}});return ss;}
+function askAnswer(q,noSyn){const groups=noSyn?[]:askGroups(q);const core=askCore(q);const userPhrase=askN(askTerms(q).filter(w=>!ASK_GENERIC.has(w)).join(' '));
+  const phrases=[...new Set(groups.flat().map(askN))];const test=l=>{if(phrases.length){const hit=phrases.filter(p=>l.includes(p));return hit.length?hit:null;}let n=0;for(const t of core)if(l.includes(t))n++;return n>=Math.min(core.length,2)||(userPhrase&&l.includes(userPhrase))?core:null;};
+  const MOD=/\b(shall|must|should|ensure|required|not be|only|prohibited|minimum|maximum|at least|provide|use|wear|barricade|keep)\b/;const docs=[];const used=new Set();let exact=0;
+  for(const d of askDocs()){if(!d.text||d.text.length<50)continue;const ss=askSentWithHead(d);const pts=[];const ment=[];const seen=[];
+    for(const [s,l,p,head] of ss){const hit=test(l);if(!hit)continue;if(userPhrase&&l.includes(userPhrase))exact++;hit.forEach(h=>used.add(h));
+      if(!MOD.test(l)||s.length<35||/\b(table|figure|appendix|annex)\b/i.test(s)){ment.push({s,p,head});continue;}
+      const c=askClean(s);const A=new Set(c.toLowerCase().split(/\W+/).filter(w=>w.length>3));if(seen.some(B=>{let i=0;A.forEach(w=>{if(B.has(w))i++;});return i/Math.max(1,Math.min(A.size,B.size))>=.7;}))continue;seen.push(A);pts.push({s:c,p,head});}
+    if(pts.length||ment.length){const tl=askN((d.title||'')+' '+(d.docNo||''));const tb=(phrases.length?phrases:core).some(t=>tl.includes(t))?5:0;docs.push({d,pts,ment,score:pts.length*3+ment.length+tb});}}
+  docs.sort((a,b)=>b.score-a.score);return {docs,groups,phrases,core,used:[...used],exact,userPhrase};}
+function askBest(q){const a=askAnswer(q,true);const n=a.docs.reduce((t,x)=>t+x.pts.length,0);if(n>=3||!askGroups(q).length)return a;const b=askAnswer(q,false);return b.docs.length?b:a;}
+askRun=function(){const q=ASK.q;const box=$('#askOut');if(!box||!q)return;const A=askBest(q);const g=askGloss(q);const hlT=A.phrases.length?A.phrases:A.core;const topic=askTerms(q).filter(w=>!ASK_GENERIC.has(w)).join(' ')||q;
+  let h='';if(g)h+=`<div class="card askg"><div class="small muted">📖 General meaning</div><b>${esc(g[0])}</b><div>${esc(g[1])}</div></div>`;
+  const withPts=A.docs.filter(x=>x.pts.length),onlyM=A.docs.filter(x=>!x.pts.length);
+  if(A.docs.length){const others=A.used.filter(u=>u!==A.userPhrase);if(A.groups.length&&!A.exact&&others.length)h+=`<div class="card asknote small">ℹ️ None of your documents uses the exact term <b>“${esc(topic)}”</b>. The same requirements appear under ${others.slice(0,5).map(u=>`<b>“${esc(u)}”</b>`).join(', ')}. Here is where it is covered:</div>`;
+    else h+=`<div class="small muted" style="margin:10px 2px 4px">Found in <b>${A.docs.length}</b> document${A.docs.length>1?'s':''}${withPts.length?`, with requirements in ${withPts.length}`:''}.</div>`;
+    h+=withPts.map((x,i)=>{const d=x.d;const lab=(d.docNo?esc(d.docNo)+(d.rev?' Rev '+esc(d.rev):'')+' · ':'')+esc(d.title||'');const heads=[...new Set(x.pts.map(p=>p.head).filter(Boolean))];
+      const btn=ROLE==='team'?(typeof catBtn==='function'?catBtn(d):''):`<button class="btn sm primary" data-act="exView" data-id="${esc(d.id)}" data-p="${x.pts[0].p||''}">👁 View (page ${x.pts[0].p})</button>`;let lastH=null;
+      return `<div class="card askdoc"><div class="askdh">${i+1}. ${lab}${heads.length===1?` <span class="askcl">cl. ${esc(heads[0])}</span>`:''}</div><ul>${x.pts.map(p=>{const hh=heads.length>1&&p.head&&p.head!==lastH?`<li class="askhd">cl. ${esc(p.head)}</li>`:'';lastH=p.head;return hh+`<li>${askHL(p.s,hlT)} <span class="askref">p.${p.p}</span></li>`;}).join('')}</ul><div class="btnrow">${btn}</div></div>`;}).join('');
+    if(onlyM.length)h+=`<div class="card"><div class="small muted" style="margin-bottom:4px">Also mentioned (no specific requirement found):</div>${onlyM.map(x=>{const d=x.d;const btn=ROLE==='team'?(typeof catBtn==='function'?catBtn(d):''):`<button class="btn sm" data-act="exView" data-id="${esc(d.id)}" data-p="${x.ment[0].p||''}">👁 p.${x.ment[0].p}</button>`;return `<div class="small" style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0"><span>${d.docNo?esc(d.docNo)+' · ':''}${esc(d.title||'')}</span>${btn}</div>`;}).join('')}</div>`;}
+  else h+=`<div class="card asknone">❌ <b>No procedure available in this app</b> for “${esc(topic)}”.${g?' The general meaning is shown above.':''}<div class="small muted" style="margin-top:4px">${ROLE==='team'?'Ask your HSE Coordinator if a procedure exists.':'Add the procedure to your Library so it can be found here.'}</div></div>`;
+  box.innerHTML=h;};
