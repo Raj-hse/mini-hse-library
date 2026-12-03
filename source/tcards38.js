@@ -23,20 +23,34 @@ function crdDetect(p){const s0=Math.min(1,700/Math.max(p.w,p.h)),w=Math.max(2,Ma
   const med=a=>{a.sort((m,n)=>m-n);return a[a.length>>1];};const br=med(R),bg=med(G),bb=med(B);
   const dist=new Uint8Array(N);const hist=new Array(256).fill(0);for(let i=0;i<N;i++){const r=D[i*4]-br,g=D[i*4+1]-bg,b=D[i*4+2]-bb;const v=Math.min(255,Math.round(Math.sqrt(r*r+g*g+b*b)/1.73));dist[i]=v;hist[v]++;}
   let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,T=40;for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;T=t;}}
-  T=Math.max(T,28);let m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=dist[i]>T?1:0;
+  T=Math.max(T,28);let m=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=dist[i]>T?1:0;const m0=m.slice();
   const box=(src,r,mode)=>{const I=new Int32Array((w+1)*(h+1));for(let yy=0;yy<h;yy++){let rs=0;for(let xx=0;xx<w;xx++){rs+=src[yy*w+xx];I[(yy+1)*(w+1)+xx+1]=I[yy*(w+1)+xx+1]+rs;}}const o=new Uint8Array(N);
     for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const x0=Math.max(0,xx-r),x1=Math.min(w,xx+r+1),y0=Math.max(0,yy-r),y1=Math.min(h,yy+r+1);const s=I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0];o[yy*w+xx]=mode?(s>0?1:0):(s===(x1-x0)*(y1-y0)?1:0);}return o;};
   const r1=Math.max(2,Math.round(Math.min(w,h)*0.012)),r2=Math.max(2,Math.round(Math.min(w,h)*0.02));m=box(box(m,r1,1),r1,0);m=box(box(m,r2,0),r2,1);
   const seen=new Uint8Array(N),st=[];for(let i=0;i<N;i++){const xx=i%w,yy=(i/w)|0;if((xx===0||yy===0||xx===w-1||yy===h-1)&&!m[i]){seen[i]=1;st.push(i);}}
   while(st.length){const i=st.pop(),xx=i%w;for(const j of [i-1,i+1,i-w,i+w]){if(j<0||j>=N||seen[j]||m[j])continue;if((j===i-1&&xx===0)||(j===i+1&&xx===w-1))continue;seen[j]=1;st.push(j);}}
   for(let i=0;i<N;i++)if(!m[i]&&!seen[i])m[i]=1;
+  const fillHoles=mm=>{const sn=new Uint8Array(N),q=[];for(let i=0;i<N;i++){const xx=i%w,yy=(i/w)|0;if((xx===0||yy===0||xx===w-1||yy===h-1)&&!mm[i]){sn[i]=1;q.push(i);}}while(q.length){const i=q.pop(),xx=i%w;for(const j of [i-1,i+1,i-w,i+w]){if(j<0||j>=N||sn[j]||mm[j])continue;if((j===i-1&&xx===0)||(j===i+1&&xx===w-1))continue;sn[j]=1;q.push(j);}}for(let i=0;i<N;i++)if(!mm[i]&&!sn[i])mm[i]=1;return mm;};
+  const mA=fillHoles(box(box(box(box(m0,1,1),1,0),r2,0),r2,1));const labA=new Int32Array(N),compA=[];{let LA=0;for(let i=0;i<N;i++){if(!mA[i]||labA[i])continue;LA++;const px=[];labA[i]=LA;st.push(i);while(st.length){const k=st.pop();px.push(k);const xx=k%w;for(const j of [k-1,k+1,k-w,k+w]){if(j<0||j>=N||!mA[j]||labA[j])continue;if((j===k-1&&xx===0)||(j===k+1&&xx===w-1))continue;labA[j]=LA;st.push(j);}}if(px.length>N*0.006)compA.push(px);}}
   const lab=new Int32Array(N),out=[];let L=0;for(let i=0;i<N;i++){if(!m[i]||lab[i])continue;L++;const px=[];lab[i]=L;st.push(i);while(st.length){const k=st.pop();px.push(k);const xx=k%w;for(const j of [k-1,k+1,k-w,k+w]){if(j<0||j>=N||!m[j]||lab[j])continue;if((j===k-1&&xx===0)||(j===k+1&&xx===w-1))continue;lab[j]=L;st.push(j);}}
     if(px.length<N*0.012)continue;let sx=0,sy=0;for(const k of px){sx+=k%w;sy+=(k/w)|0;}const mx=sx/px.length,my=sy/px.length;let cxx=0,cyy=0,cxy=0;for(const k of px){const dx=k%w-mx,dy=((k/w)|0)-my;cxx+=dx*dx;cyy+=dy*dy;cxy+=dx*dy;}
     let a=0.5*Math.atan2(2*cxy,cxx-cyy);if(a>Math.PI/4)a-=Math.PI/2;if(a<-Math.PI/4)a+=Math.PI/2;const ca=Math.cos(a),sa=Math.sin(a);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const k of px){const dx=k%w-mx,dy=((k/w)|0)-my,u=dx*ca+dy*sa,v=-dx*sa+dy*ca;if(u<u0)u0=u;if(u>u1)u1=u;if(v<v0)v0=v;if(v>v1)v1=v;}
     const bw2=u1-u0+1,bh2=v1-v0+1,fill=px.length/(bw2*bh2);if(fill<0.6)continue;const cu=(u0+u1)/2,cv=(v0+v1)/2;const ccx=mx+cu*ca-cv*sa,ccy=my+cu*sa+cv*ca;
-    const asp=Math.max(bw2,bh2)/Math.min(bw2,bh2);const k2=asp>2.3?Math.min(4,Math.round(asp/1.58)):1;
-    for(let q=0;q<k2;q++){let W=bw2,H=bh2,ox=0,oy=0;if(k2>1){if(bw2>bh2){W=bw2/k2;ox=-bw2/2+W*(q+0.5);}else{H=bh2/k2;oy=-bh2/2+H*(q+0.5);}}
-      out.push(crdBox((ccx+ox*ca-oy*sa)/s0,(ccy+ox*sa+oy*ca)/s0,W*1.005/s0,H*1.005/s0,Math.abs(a)<0.012?0:a));}}
+    /* touching cards: split using the card shape (landscape 1.586) and snap each cut to the strongest straight edge across the stack */
+    const tall=bh2>=bw2,L2=tall?bh2:bw2,S2=tall?bw2:bh2,unit=tall?S2/1.586:S2*1.586;let n=Math.round(L2/unit);if(n<2||L2/S2<1.25)n=1;n=Math.min(n,10);
+    const gray=(px,py)=>{px=Math.round(px);py=Math.round(py);if(px<0||py<0||px>=w||py>=h)return 0;const i=(py*w+px)*4;return (D[i]+D[i+1]+D[i+2])/3;};
+    const at=(u,v)=>[mx+u*ca-v*sa,my+u*sa+v*ca];const lo=tall?v0:u0;const cuts=[lo];
+    let fine=[];if(n>1){const inB=new Set(px);for(const cp of compA){let ins=0;for(let z=0;z<cp.length;z+=7)if(inB.has(cp[z]))ins++;if(ins<cp.length/7*0.8)continue;let t0=1e9,t1=-1e9,s0b=1e9,s1b=-1e9;for(const k of cp){const dx=k%w-mx,dy=((k/w)|0)-my,u=dx*ca+dy*sa,v=-dx*sa+dy*ca,t=tall?v:u,o=tall?u:v;if(t<t0)t0=t;if(t>t1)t1=t;if(o<s0b)s0b=o;if(o>s1b)s1b=o;}if(s1b-s0b>=S2*0.6&&t1-t0>=unit*0.45&&t1-t0<=unit*1.5)fine.push([t0,t1]);}fine.sort((p1,p2)=>p1[0]-p2[0]);}
+    if(fine.length>=2){for(let q=1;q<fine.length;q++)cuts.push((fine[q-1][1]+fine[q][0])/2);n=fine.length;}
+    else if(n>1){const prof=[];for(let t=0;t<=L2;t++){let hit=0,tot=0;for(let r=0.08;r<=0.92;r+=0.02){const o=(tall?u0:v0)+S2*r;const P1=tall?at(o,lo+t-1.5):at(lo+t-1.5,o),P2=tall?at(o,lo+t+1.5):at(lo+t+1.5,o);tot++;if(Math.abs(gray(P1[0],P1[1])-gray(P2[0],P2[1]))>22)hit++;}prof.push(hit/tot);}
+      const sm=prof.map((v,t)=>Math.max(v,prof[t-1]||0,prof[t+1]||0,prof[t-2]||0,prof[t+2]||0));let pk=[];for(let t=Math.round(unit*0.3);t<L2-unit*0.3;t++){if(sm[t]>=0.35&&prof[t]===Math.max(...prof.slice(Math.max(0,t-3),t+4)))pk.push(t);}
+      pk.sort((p1,p2)=>prof[p2]-prof[p1]);const keep=[];for(const t of pk)if(keep.every(k=>Math.abs(k-t)>unit*0.5))keep.push(t);keep.sort((p1,p2)=>p1-p2);
+      const ed=[0,...keep,L2];const lens=[];for(let q=1;q<ed.length;q++)lens.push(ed[q]-ed[q-1]);const good=lens.filter(l=>l>=unit*0.6&&l<=unit*1.35).sort((p1,p2)=>p1-p2);const ue=good.length?good[good.length>>1]:unit;
+      for(let q=1;q<ed.length;q++){const a0=ed[q-1],a1=ed[q],k=Math.max(1,Math.round((a1-a0)/ue));for(let z=1;z<k;z++){const exp=a0+(a1-a0)*z/k;let bt=Math.round(exp),bv=-1;for(let t=Math.round(exp-ue*0.2);t<=Math.round(exp+ue*0.2);t++){if(t<1||t>=prof.length-1)continue;const v=sm[t]-Math.abs(t-exp)/ue*0.4;if(v>bv){bv=v;bt=t;}}cuts.push(lo+bt);}if(q<ed.length-1)cuts.push(lo+a1);}
+      cuts.sort((p1,p2)=>p1-p2);n=cuts.length;}
+    cuts.push(lo+L2);
+    for(let q=0;q<cuts.length-1;q++){const m0=cuts[q],m1=cuts[q+1],mid=(m0+m1)/2,len=m1-m0;let cu2,cv2,W,H;if(tall){cu2=cu;cv2=mid;W=bw2;H=len;}else{cu2=mid;cv2=cv;W=len;H=bh2;}if(n===1){cu2=cu;cv2=cv;W=bw2;H=bh2;}
+      out.push(crdBox((mx+cu2*ca-cv2*sa)/s0,(my+cu2*sa+cv2*ca)/s0,W*1.005/s0,H*1.005/s0,Math.abs(a)<0.012?0:a));}}
   if(!out.length)out.push(crdBox(p.w/2,p.h/2,p.w*0.96,p.h*0.96,0));return crdOrder(out);}
 function crdOrder(bs){bs=bs.slice().sort((a,b)=>a.cy-b.cy);const rows=[];for(const b of bs){const r=rows.find(r=>Math.abs(r.cy-b.cy)<Math.min(r.h,b.h)*0.5);if(r){r.items.push(b);}else rows.push({cy:b.cy,h:b.h,items:[b]});}return rows.flatMap(r=>r.items.sort((a,b)=>a.cx-b.cx));}
 async function crdCrop(p,b,rot,maxSide=1400){const sc=Math.min(1,maxSide/Math.max(b.w,b.h));let W=Math.round(b.w*sc),H=Math.round(b.h*sc);const c=document.createElement('canvas');const r=((rot||0)%360+360)%360,sw=r===90||r===270;c.width=sw?H:W;c.height=sw?W:H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
@@ -59,8 +73,10 @@ const CRD_NOTNAME=/certif|training|course|safety|card|valid|expir|issue|date|com
 const crdTitle=s=>s.toLowerCase().replace(/(^|[\s\-'])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 function crdCleanName(s){s=String(s||'').replace(/([A-Za-z])\](?=\s|$)/g,'$1J').replace(/[^A-Za-z .'\-]/g,' ').replace(/\s+/g,' ').trim();s=s.split(' ').filter(w=>w.length>1||/^[A-Za-z]\.?$/.test(w)).slice(0,5).join(' ');return s.length>=3?crdTitle(s):'';}
 function crdParse(front,back){const T=(front||'')+'\n'+(back||'');const lines=T.split(/\n+/).map(l=>l.replace(/[|_~`]+/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);const o={course:'',courseRaw:'',name:'',id:'',cert:'',issue:'',expiry:''};
+  /* value followed by its printed label (e.g. "RAJ KUMAR EAKAMBRAM  NAME", "BASIC H2S  COURSE") */
+  for(let i=0;i<lines.length;i++){const l=lines[i];let m=l.match(/^(.{3,60}?)\s+(?:[^A-Za-z0-9\s]\s*)?(name|course)\s*$/i);if(!m&&/^(name|course)$/i.test(l)&&i>0)m=[0,lines[i-1],l];if(m){if(/name/i.test(m[2])&&!o.name)o.name=crdCleanName(m[1]);if(/course/i.test(m[2])&&!o.courseRaw)o.courseRaw=m[1];}}
   /* course */
-  for(let i=0;i<lines.length;i++){if(/course\s*of\s*instruction|certified\s*as|course\s*(title|name)?\s*:|has\s*(successfully\s*)?(completed|attended)/i.test(lines[i])){const after=lines[i].split(/:\s*/)[1];const c=(after&&after.length>3?after:lines[i+1])||'';if(c&&c.length<60){o.courseRaw=c;break;}}}
+  for(let i=0;i<lines.length&&!o.courseRaw;i++){if(/course\s*of\s*instruction|certified\s*as|course\s*(title|name)?\s*:|has\s*(successfully\s*)?(completed|attended)/i.test(lines[i])){const after=lines[i].split(/:\s*/)[1];const c=(after&&after.length>3?after:lines[i+1])||'';if(c&&c.length<60){o.courseRaw=c;break;}}}
   o.course=crdCourseOf(o.courseRaw)||crdCourseOf(front||'')||crdCourseOf(T)||(o.courseRaw?crdTitle(o.courseRaw.replace(/\(.*?\)/g,' ').replace(/\b(basic|training|course|certificate\s*of|awareness)\b/gi,' ').replace(/[^A-Za-z0-9 &\-]/g,' ').replace(/\s+/g,' ').trim()).slice(0,40):'');
   /* name */
   for(let i=0;i<lines.length&&!o.name;i++){const l=lines[i];let m=l.match(/\b(?:name|trainee|participant|delegate)\s*[:;.\-]\s*(.+)/i);if(m&&!/(company|course|trainer|instructor|employer)\s*name/i.test(l)){o.name=crdCleanName(m[1].replace(/\b(staff|emp|id|no|company)\b.*$/i,''));continue;}
@@ -73,6 +89,7 @@ function crdParse(front,back){const T=(front||'')+'\n'+(back||'');const lines=T.
     if(!idlike&&(m=l.match(/\b(?:passport\s*\/?\s*q\.?id|q\.?id|iqama(?:\s*no)?|id\s*iqama\s*no|id\s*no|i\.?d\.?\s*number)\.?\s*[:;#\-]?\s*(.*)/i))){const v=val(m[1]);if(/^\d{3,7}$/.test(v))idlike=v;}
     if(!cert&&(m=l.match(/\b(?:certificate|cert|card|registration|reg|serial|learner|ref(?:erence)?)\.?\s*(?:no|number|num|#|id)\.?\s*[:;#\-]?\s*(.*)/i)))cert=val(m[1]);}
   if(!cert){const m=T.match(/\b[A-Z]{2,6}[\-\/]?\d{2}[\-\/]\d{3,6}\b/);if(m)cert=m[0];}
+  if(!cert){for(const l of lines){if(/tel|phone|fax|mob|\+\s*974|p\.?\s*o\.?\s*box/i.test(l))continue;const m=l.match(/\b\d{8,16}\b/);if(m){cert=m[0];break;}}}
   o.cert=cert;o.id=staff||idlike||cert;
   /* dates */
   for(const l of lines){const d=crdDates(l);if(!d.length)continue;if(!o.expiry&&/expir|valid\s*(until|till|to|up|thru)|\bexp\b|due/i.test(l))o.expiry=d[d.length-1].v;else if(!o.issue&&/issue|course\s*date|training\s*date|date\s*of|complet|conducted|attended/i.test(l))o.issue=d[0].v;}
@@ -89,7 +106,7 @@ function crdDraw(){const C=CRD;if(!C)return;let h=`<div class="mhead"><h2>🪪 T
     <label class="inline small"><input type="checkbox" id="crdNB" ${C.noBack?'checked':''}> Cards have no back side</label>
     ${C.noBack?'':`<h3 style="margin:12px 0 2px">2️⃣ Back side <span class="small muted">(same order as the fronts)</span></h3>${crdThumbs('backs')}`}
     <label class="small" style="display:block;margin-top:10px;font-weight:600">Save each card as <select id="crdFmt" style="width:auto"><option value="jpg" ${C.fmt==='jpg'?'selected':''}>Image JPG (smallest, about 100–200 KB)</option><option value="pdf" ${C.fmt==='pdf'?'selected':''}>PDF (one page, front and back)</option></select></label>
-    <div class="btnrow"><span style="flex:1"></span><button class="btn primary" data-act="crdFind" ${C.fronts.length?'':'disabled'}>Find cards ›</button></div>`;}
+    <div class="btnrow"><span style="flex:1"></span><label class="inline small" style="margin-right:auto"><input type="checkbox" id="crdAdj" ${C.adjust?'checked':''}> Let me check the boxes first</label><button class="btn primary" data-act="crdFind" ${C.fronts.length?'':'disabled'}>✨ Find & read cards ›</button></div>`;}
   else if(C.step==='crop'){const nf=C.fronts.reduce((s,p)=>s+p.boxes.length,0),nb=C.backs.reduce((s,p)=>s+p.boxes.length,0);
     h+=`<div class="small muted">Check the boxes. <b>Tap a box</b> to select it, <b>drag</b> it to move, drag a <b>corner</b> to resize. Use ＋ Draw to add a missed card.</div>
     <div class="revsum" style="margin:6px 0"><span class="chip info">Fronts: ${nf} card${nf===1?'':'s'}</span>${C.noBack?'':`<span class="chip ${nb===nf?'ok':'warn'}">Backs: ${nb}${nb===nf?' ✓ match':' ⚠ not the same number'}</span>`}</div>
@@ -99,10 +116,10 @@ function crdDraw(){const C=CRD;if(!C)return;let h=`<div class="mhead"><h2>🪪 T
   else if(C.step==='review'){const courses=[...new Set([...CRD_COURSES.map(c=>c[0]),...liveDocs().filter(d=>d.type===TC_F&&d.dept).map(d=>d.dept)])].sort();
     h+=`<div class="small muted">Check each card. Fix anything the app read wrongly; the file name updates as you type. Use ⟳ if a side is the wrong way round, ✂ to fix the crop.</div><datalist id="crdCL">${courses.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
     <div id="crdRows">${C.cards.map((c,i)=>crdRow(c,i)).join('')}</div>
-    <div class="btnrow" style="position:sticky;bottom:0;background:var(--card);padding:8px 0"><button class="btn sm" data-act="crdBackTo" data-s="crop">‹ Crop</button><span style="flex:1"></span><button class="btn primary" data-act="crdSave" ${C.cards.length?'':'disabled'}>💾 Save ${C.cards.length} card${C.cards.length===1?'':'s'}</button></div>`;}
+    <div class="btnrow" style="position:sticky;bottom:0;background:var(--card);padding:8px 0"><button class="btn sm" data-act="crdBackTo" data-s="crop">✂ Adjust boxes</button><span style="flex:1"></span><button class="btn primary" data-act="crdSave" ${C.cards.length?'':'disabled'}>💾 Save ${C.cards.length} card${C.cards.length===1?'':'s'}</button></div>`;}
   showModal(h);crdBind();}
-function crdRow(c,i){const C=CRD,nb=C.noBack?0:crdAll('backs').length;return `<div class="card crdrow" data-i="${i}" style="margin:10px 0;padding:10px"><div style="display:flex;gap:10px;flex-wrap:wrap"><img src="${c.url||''}" alt="" style="width:150px;max-height:220px;object-fit:contain;background:#f3f5f7;border-radius:8px;border:1px solid var(--line)">
-  <div style="flex:1;min-width:200px"><div class="small" style="font-weight:800;margin-bottom:4px">Card ${i+1}${c.conf!=null?` <span class="muted" style="font-weight:400">· read ${Math.round(c.conf)}%</span>`:''}</div>
+function crdRow(c,i){const C=CRD,nb=C.noBack?0:crdAll('backs').length;const warn=!c.course||!c.name||!c.id||(c.conf!=null&&c.conf<60);return `<div class="card crdrow" data-i="${i}" style="margin:10px 0;padding:10px;${warn?'border:2px solid #f9a825':''}"><div style="display:flex;gap:10px;flex-wrap:wrap"><img src="${c.url||''}" alt="" style="width:150px;max-height:220px;object-fit:contain;background:#f3f5f7;border-radius:8px;border:1px solid var(--line)">
+  <div style="flex:1;min-width:200px"><div class="small" style="font-weight:800;margin-bottom:4px">${warn?'<span style="color:#b26a00">⚠ Please check · </span>':'✅ '}Card ${i+1}${c.conf!=null?` <span class="muted" style="font-weight:400">· read ${Math.round(c.conf)}%</span>`:''}</div>
   <label class="small">Course (folder)<input data-k="course" list="crdCL" value="${esc(c.course)}" placeholder="e.g. H2S"></label>
   <label class="small">Name of the candidate<input data-k="name" value="${esc(c.name)}"></label>
   <label class="small">Staff ID / certificate no.<input data-k="id" value="${esc(c.id)}"></label>
@@ -111,7 +128,7 @@ function crdRow(c,i){const C=CRD,nb=C.noBack?0:crdAll('backs').length;return `<d
   <div class="btnrow" style="gap:4px;margin-top:6px"><button class="btn sm" data-act="crdRot" data-i="${i}" data-side="f">⟳ Front</button>${C.noBack?'':`<button class="btn sm" data-act="crdRot" data-i="${i}" data-side="b" ${c.b?'':'disabled'}>⟳ Back</button><label class="small" style="display:flex;align-items:center;gap:4px">Back: <select data-act2="crdBackSel" data-i="${i}" style="width:auto">${Array.from({length:nb},(_,k)=>`<option value="${k}" ${c.bIdx===k?'selected':''}>Back card ${k+1}</option>`).join('')}<option value="-1" ${c.bIdx<0?'selected':''}>No back</option></select></label>`}<button class="btn sm" data-act="crdRecrop" data-i="${i}">✂ Crop</button><button class="btn sm" data-act="crdReread" data-i="${i}">🔍 Read again</button><button class="btn sm danger" data-act="crdRm" data-i="${i}">🗑</button></div></div>`;}
 function crdAll(side){const o=[];CRD[side].forEach(p=>p.boxes.forEach(b=>o.push({p,b})));return o;}
 function crdBind(){const C=CRD;const fi=$('#crdIn'),fc=$('#crdCamIn');if(fi)fi.onchange=()=>{const f=[...fi.files];fi.value='';crdAdd(f);};if(fc)fc.onchange=()=>{const f=[...fc.files];fc.value='';crdAdd(f);};
-  const nb=$('#crdNB');if(nb)nb.onchange=()=>{C.noBack=nb.checked;crdDraw();};const fm=$('#crdFmt');if(fm)fm.onchange=async()=>{C.fmt=fm.value;S.dev.crdFmt=fm.value;await saveDev();};
+  const adj=$('#crdAdj');if(adj)adj.onchange=()=>{C.adjust=adj.checked;};const nb=$('#crdNB');if(nb)nb.onchange=()=>{C.noBack=nb.checked;crdDraw();};const fm=$('#crdFmt');if(fm)fm.onchange=async()=>{C.fmt=fm.value;S.dev.crdFmt=fm.value;await saveDev();};
   document.querySelectorAll('.crdcv').forEach(cv=>crdCanvas(cv));
   document.querySelectorAll('.crdrow').forEach(r=>{const i=+r.dataset.i;r.querySelectorAll('input[data-k]').forEach(inp=>inp.oninput=()=>{C.cards[i][inp.dataset.k]=inp.value;r.querySelector('.crdfn').textContent=crdFileTitle(C.cards[i])+'.'+C.fmt;});
     const bs=r.querySelector('[data-act2=crdBackSel]');if(bs)bs.onchange=async()=>{C.cards[i].bIdx=+bs.value;const all=crdAll('backs');C.cards[i].b=C.cards[i].bIdx>=0?all[C.cards[i].bIdx]:null;C.cards[i].bRot=null;await crdCompose(C.cards[i]);crdDraw();};});}
@@ -172,7 +189,8 @@ async function crdAct(act,a){const C=CRD;switch(act){
   case 'crdCam':C.addSide=a.dataset.s;$('#crdCamIn').click();return true;
   case 'crdPick':C.addSide=a.dataset.s;$('#crdIn').click();return true;
   case 'crdDelPh':{const L=C[a.dataset.s];URL.revokeObjectURL(L[+a.dataset.i].url);L.splice(+a.dataset.i,1);crdDraw();return true;}
-  case 'crdFind':progressBox('Finding cards…');await new Promise(r=>setTimeout(r,30));for(const p of [...C.fronts,...(C.noBack?[]:C.backs)])if(!p.boxes)p.boxes=crdDetect(p);closeModal2();C.step='crop';C.sel=null;crdDraw();return true;
+  case 'crdFind':{progressBox('Finding cards…');await new Promise(r=>setTimeout(r,30));for(const p of [...C.fronts,...(C.noBack?[]:C.backs)])if(!p.boxes)p.boxes=crdDetect(p);closeModal2();C.sel=null;
+    const nf=crdAll('fronts').length,nb=C.noBack?nf:crdAll('backs').length;if(nf&&nf===nb&&!C.adjust){await crdReadAll();}else{C.step='crop';crdDraw();if(nf!==nb)toast(`Found ${nf} front${nf===1?'':'s'} but ${nb} back${nb===1?'':'s'}: please check the boxes`,5000);}return true;}
   case 'crdBackTo':C.step=a.dataset.s;C.sel=null;C.mode='';crdDraw();return true;
   case 'crdDrawMode':C.mode=C.mode==='draw'?'':'draw';C.sel=null;crdDraw();if(C.mode)toast('Drag on a photo to draw a box around a card',3000);return true;
   case 'crdDelBox':if(C.sel){C.sel.p.boxes=C.sel.p.boxes.filter(b=>b!==C.sel.b);C.sel=null;crdDraw();}return true;
