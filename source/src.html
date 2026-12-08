@@ -333,6 +333,8 @@ body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}h
 const APP_VERSION='0.1', APP_STAGE='TEST';
 const AUTO_DEMO=false;
 const CHANGELOG=[
+ ['3.9.3','08-Dec-2026',['✂ Easy cropping: drag 4 big round corners onto the corners of the card and the app straightens it for you (also for tilted or angled photos). No more drawing or Straighten button.','➕ Missed a card? Tap “Add a missed card”: a box appears in the middle, drag its corners onto the card.','🪪 Saved cards: ✂ Crop / rotate now lets you fix the front and the back separately, with ⟲ ⟳ rotate, ✨ Auto (find the card edges) and ↺ Reset.']],
+ ['3.9.2','08-Dec-2026',['🪪 Training cards in the background: take the front and back photos and tap “Save – read in background”. The app crops, reads, names and files every card by itself while you carry on; each card appears in its course folder as soon as it is ready.','⚠ Cards the app could not read well are still saved, and listed under “cards need your check”. Fix them whenever you are free (name, course, ID, dates, crop / rotate, read again).','⚡ Faster reading: fewer retries per card. If the reader is not downloaded yet, the work waits and continues automatically when internet is back or the app is opened again.']],
  ['3.9.1','03-Dec-2026',['☑ Select many documents inside a folder (Select all too) and move them to a sub-folder in one go, e.g. all NEBOSH IDip books into “NEBOSH IDip”.']],
  ['3.9','03-Dec-2026',['🗺️ Safety Saga: each “Play using” option (Mixed, General HSE, QatarEnergy, My documents, NEBOSH) is now its own track with its own level. Switching no longer skips a hard level. Your current level stays in Mixed; other tracks start at Level 1 (or where you left them). Lives are shared. The map and team board show everyone’s level in the track you are viewing.','♾️ No end: Safety Saga levels and questions keep going (questions repeat only after all have been seen).','📚 Many more questions from each procedure (up to about 2,500 from a big document), always short questions first.','📖 Study materials folder: Q&A documents become questions (with a) b) c) d) options when the document has them). Long answers go to Flashcards.','🎓 NEBOSH folder: questions from NEBOSH IGC / IDip books are clearly marked 🎓 NEBOSH IGC or 🎓 NEBOSH IDip, and NEBOSH gets its own track.','🔘 New option questions: “Which statement is correct?”','⏳ Long questions have no timer. True/False statements are kept short.','🏅 Game records for everyone: Saga level, quiz level, True/False, Unscramble, Guess the word, Match, Memory, Word search, hazards found, flashcards known, questions answered and badges.']],
  ['3.8.2','03-Dec-2026',['✨ Training cards are now one tap: add the photos and tap “Find & read cards”. The app finds, crops, straightens and reads every card and goes straight to the final check, where you tap Save. No box drawing needed.','🃏 Cards lying touching each other (no gap) are now split into separate cards automatically.','✂ Adjust boxes is still there if a card is missed: tick “Let me check the boxes first”, or tap ✂ Adjust boxes on the final check.']],
@@ -388,7 +390,7 @@ const CHANGELOG=[
  ['0.3','30-Nov-2026',['Folders view in the Library with multi-file upload.']],
  ['0.2','30-Nov-2026',['Projects: choose a project; only its documents are shown and saved.']],
  ['0.1','30-Nov-2026',['First test version.']]];
-const DB_NAME=APP_STAGE==='LIVE'?'MiniHSELibrary_v1':(typeof AUTO_DEMO!=='undefined'&&AUTO_DEMO?'MiniHSELibrary_demo':'MiniHSELibrary');
+const DB_NAME=APP_STAGE==='PERSONAL'?'MiniHSE_Personal_v1':APP_STAGE==='LIVE'?'MiniHSELibrary_v1':(typeof AUTO_DEMO!=='undefined'&&AUTO_DEMO?'MiniHSELibrary_demo':'MiniHSELibrary');
 const IS_MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const DEF_SETTINGS={docTypes:['Procedure','JHA','Risk Assessment','Checklist','Form','Monthly Report','Project Document'],progTypes:['Inspection','Audit','Drill','Training','Meeting'],alertDays:[30,7,1],departments:['Civil','Mechanical','Electrical','Instrumentation','Piping','Structural','Scaffolding','Lifting & Rigging','Excavation','Hydrotest','Painting & Insulation','Welding & Fabrication'],folderAlert:{'Monthly Report':'none','Form':'none','Checklist':'none'},updatedAt:0};
 const ALERTS=[['popup','🔔 Pop-up alert + dashboard'],['dash','📊 Dashboard only'],['none','No expiry tracking']];
@@ -1312,7 +1314,7 @@ async function init(){$('#verLbl').textContent='v'+APP_VERSION+(APP_STAGE==='LIV
   await loadAccess();
   await applyTheme();
   fbStart();
-  if(location.protocol==='https:'&&APP_STAGE==='LIVE')setTimeout(async()=>{const v=await serverVersion();if(v&&v!==APP_VERSION)showUpdateBanner();},6000);
+  if(location.protocol==='https:'&&(APP_STAGE==='LIVE'||APP_STAGE==='PERSONAL'))setTimeout(async()=>{const v=await serverVersion();if(v&&v!==APP_VERSION)showUpdateBanner();},6000);
   await restoreSession();
   if(S.dev.pinHash){showLock();}else{S.unlocked=true;S.everUnlocked=true;render();setTimeout(async()=>{if(ROLE!=='owner')return;if(await versionCheck())return;curProject()?startupAlerts():projSwitch(true);},300);}
   if(location.protocol==='https:'||location.hostname==='localhost'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.appendChild(l);

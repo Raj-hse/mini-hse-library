@@ -33,12 +33,13 @@ const fbErr=e=>{const c=(e&&e.code)||'';if(/permission/.test(c))return 'not allo
 /* ---- role ---- */
 async function loadAccess(){const r=await dbGet('kv','access');ACC=r?r.value:{};
   if(!ACC.role||ACC.v!==16){const was=ACC.role;if(AUTO_DEMO||S.projects.length||S.docs.length||S.dev.pinHash||was==='owner')ACC.role='owner';else{ACC.role='none';if(CAT){await dbDel('kv','catalog');CAT=null;}}ACC.v=16;delete ACC.approved;await saveAcc();}
+  if(APP_STAGE==='PERSONAL'&&ACC.role!=='owner'){ACC.role='owner';await saveAcc();}
   ROLE=ACC.role;if(!ACC.board)ACC.board={};GR=ACC.grants||{};MYRQ=ACC.myrq||{};}
 const saveAcc=()=>dbPut('kv',{key:'access',value:ACC});
 const catExpired=()=>!!(CAT&&CAT.validUntil&&Date.now()>CAT.validUntil);
 const teamOk=()=>ROLE==='team'&&!ACC.locked;
 const myName=()=>ROLE==='owner'?(S.dev.myName||(FBU&&FBU.name)||'Me'):(ACC.name||(FBU&&FBU.name)||'Me');
-async function fbStart(){let f;try{f=fb();}catch(e){console.warn('firebase',e);AUTH_READY=true;return;}
+async function fbStart(){if(APP_STAGE==='PERSONAL'){AUTH_READY=true;return;}let f;try{f=fb();}catch(e){console.warn('firebase',e);AUTH_READY=true;return;}
   try{if(f.isLink(location.href)){let em=localStorage.getItem('mhsLinkEmail');if(!em)em=prompt('Confirm your email to finish signing in');if(em){await f.completeLink(lc(em),location.href);localStorage.removeItem('mhsLinkEmail');}history.replaceState(null,'',location.pathname);}}catch(e){toast('Sign-in link: '+fbErr(e),6000);history.replaceState(null,'',location.pathname);}
   f.redirect();f.onAuth(u=>{FBU=u;AUTH_READY=true;onAuthChange(u);});}
 async function onAuthChange(u){
