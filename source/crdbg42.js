@@ -24,9 +24,9 @@ async function crdRun(){if(CBG.busy||ROLE!=='owner')return;CBG.busy=true;
           conf=bt.conf!=null?(f.conf+bt.conf)/2:f.conf;text=(f.text+'\n'+bt.text).trim();}
         catch(e){console.warn(e);if(/download|internet|network|fetch/i.test(String(e.message||e))){CBG.cur='Waiting for internet to download the card reader (first time only)';crdBgPaint();throw e;}readOk=false;}
         await crdCompose(c);o.course=crdMatchCourse(o.course);const need=!readOk||!o.course||!o.name||!o.id||conf<60||mismatch;
-        await crdSaveOne({...o,blob:c.blob,w:c.w,h:c.h,conf,text,split:c.split},job,need,mismatch);if(need)CBG.flag++;
+        await crdSaveOne({...o,blob:c.blob,w:c.w,h:c.h,conf,text,split:c.split,srcF:c.srcF,srcB:c.srcB,fRot:c.fRot,bRot:c.bRot},job,need,mismatch);if(need)CBG.flag++;
         job.done=i+1;J[0]=job;await crdJobsPut(J);if(S.view==='lib'&&S.lib.folder===TC_F)render();}
-      if(!job.noBack&&B.length>F.length){for(let k=F.length;k<B.length;k++){const c={f:B[k],b:null,fRot:0};await crdCompose(c);await crdSaveOne({course:'',name:'',id:'',cert:'',issue:'',expiry:'',blob:c.blob,w:c.w,h:c.h,conf:0,text:''},job,true,true,'Back side without a front');CBG.flag++;}}
+      if(!job.noBack&&B.length>F.length){for(let k=F.length;k<B.length;k++){const c={f:B[k],b:null,fRot:0};await crdCompose(c);await crdSaveOne({course:'',name:'',id:'',cert:'',issue:'',expiry:'',blob:c.blob,w:c.w,h:c.h,conf:0,text:'',srcF:c.srcF,fRot:c.fRot},job,true,true,'Back side without a front');CBG.flag++;}}
       for(const fid of [...job.fronts,...job.backs])await dbDel('files',fid);J=(await crdJobsGet()).filter(x=>x.id!==job.id);await crdJobsPut(J);
       const n=F.length;toast(`✅ ${n} training card${n===1?'':'s'} filed${CBG.flag?` · ⚠ ${CBG.flag} need${CBG.flag===1?'s':''} your check`:''}`,6000);}
   }catch(e){console.warn('card queue paused',e);}
@@ -37,7 +37,7 @@ async function crdSaveOne(c,job,need,mismatch,why){const now=Date.now();const ti
   const course=c.course?crdMatchCourse(crdTitleKeep(c.course.trim())):'';const notes=[c.cert&&c.cert!==c.id?'Certificate no: '+c.cert:'',c.id?'Staff ID / cert no: '+c.id:''].filter(Boolean).join(' · ');
   const reason=why||(!c.course||!c.name||!c.id?'Some details could not be read':mismatch?'Number of fronts and backs did not match: check front and back belong together':'Low reading confidence');
   const rec={id:uid(),createdAt:now,updatedAt:now,projectId:job.projectId||S.dev.activeProject,type:TC_F,dept:course,docNo:'',title,rev:'',status:'Current',issueDate:c.issue||'',expiryDate:c.expiry||'',notes,alert:'',fileId:fid,fileName:file.name,fileType:type,fileSize:file.size,text:((c.name||'')+' '+(c.course||'')+' '+(c.id||'')+'\n'+(c.text||'')).slice(0,20000),textV:4,crd:1,crdCert:c.cert||'',crdSplit:c.split||null};
-  if(need){rec.crdChk=1;rec.crdWhy=reason;}rec.family=rec.id;await dbPut('docs',rec);upsert(S.docs,rec);if(!need){try{await autoLink(rec);}catch(e){}}}
+  if(need){rec.crdChk=1;rec.crdWhy=reason;}rec.family=rec.id;if(typeof crdSrcSave==='function'){try{rec.crdSrc=await crdSrcSave(c);}catch(e){}}await dbPut('docs',rec);upsert(S.docs,rec);if(!need){try{await autoLink(rec);}catch(e){}}}
 function crdBgPaint(){const el=document.getElementById('crdBg');if(!el)return;el.innerHTML=crdBgHtml();}
 function crdBgHtml(){const chk=liveDocs().filter(d=>d.type===TC_F&&d.crdChk);let h='';
   if(CBG.busy&&CBG.total)h+=`<div class="card" style="margin:8px 0;border-left:4px solid #2b7bd6"><b>⏳ ${esc(CBG.cur||'Working…')}</b><div class="small muted">Cards are saved one by one as they are read. You can leave this screen.</div><div class="pbar" style="height:6px;background:var(--line);border-radius:4px;margin-top:6px"><div style="height:6px;border-radius:4px;background:#2b7bd6;width:${Math.round(CBG.done/Math.max(1,CBG.total)*100)}%"></div></div></div>`;
