@@ -296,7 +296,7 @@ body.hasbg .appgrid{background:rgba(255,255,255,.55);backdrop-filter:blur(6px)}h
 .bgprev{width:56px;height:76px;border-radius:10px;border:1px solid var(--line);background-color:var(--bg);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted)}.bgprev.tile{background-size:auto}.bgo small{font-size:10.5px;text-align:center}
 .aptile.emo .apemo{font-size:30px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2))}.apsub{font-size:10.5px;color:#6b7686;text-align:center;line-height:1.1;margin-top:-3px}
 .libgrid,.gamegrid{margin-top:6px}
-</style>
+.jxl{display:grid;gap:4px;margin-top:4px}.jxr{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line,#e2e8f0);border-radius:8px;font-size:.85rem}.jxr span{flex:1;font-weight:600}.jxr i{font-style:normal;font-size:.75rem;opacity:.75}.jxw{color:#c2410c}</style>
 </head>
 <body>
 <div id="lock" class="lock hidden">
@@ -1203,7 +1203,7 @@ async function cleanupOrphans(){const ref=new Set(S.docs.filter(d=>!d.deleted&&d
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]');
   if(a){e.stopPropagation();const act=a.dataset.act,id=a.dataset.id;
-    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(act==='smartBack'){smartBack();return;}if(/^ex[A-Z]/.test(act)&&await extraAct(act,a))return;if(/^hz[A-Z]/.test(act)&&await hazardAct(act,a))return;if(/^(ch|tc)[A-Z]/.test(act)&&await socialAct(act,a))return;if(/^mys[A-Z]/.test(act)&&await myScAct(act,a))return;if(/^hc[A-Z]/.test(act)&&await hcAct(act,a))return;if(/^ask[A-Z]/.test(act)&&await askAct(act,a))return;if(/^crd[A-Z]/.test(act)&&await crdAct(act,a))return;if(/^lsel[A-Z]/.test(act)&&await lselAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
+    if(/^ax[A-Z]/.test(act)&&await accessAct(act,a))return;if(/^th[A-Z]/.test(act)&&await themeAct(act,a))return;if(/^law[A-Z]/.test(act)&&lawAct(act,a))return;if(/^sh[A-Z]/.test(act)&&await shareAct(act,a))return;if(act==='smartBack'){smartBack();return;}if(/^ex[A-Z]/.test(act)&&await extraAct(act,a))return;if(/^hz[A-Z]/.test(act)&&await hazardAct(act,a))return;if(/^(ch|tc)[A-Z]/.test(act)&&await socialAct(act,a))return;if(/^mys[A-Z]/.test(act)&&await myScAct(act,a))return;if(/^hc[A-Z]/.test(act)&&await hcAct(act,a))return;if(/^ask[A-Z]/.test(act)&&await askAct(act,a))return;if(/^crd[A-Z]/.test(act)&&await crdAct(act,a))return;if(/^lsel[A-Z]/.test(act)&&await lselAct(act,a))return;if(/^jx[A-Z]/.test(act)&&await jxAct(act,a))return;if(/^g[A-Z]/.test(act)&&await gameAct(act,a))return;const D=()=>S.docs.find(x=>x.id===id),P=()=>S.programs.find(x=>x.id===id);
     switch(act){
       case 'updLater':{const u=$('#updBar');if(u)u.remove();setTimeout(showUpdateBanner,10*60e3);break;}
       case 'appGo':appGo(a.dataset.a);break;
